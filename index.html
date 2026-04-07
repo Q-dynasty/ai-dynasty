@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 大模型前沿教学台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">AI</div>
+          <div>
+            <h1>大模型教学台</h1>
+            <p>从原理到落地的一站式可视化教案</p>
+          </div>
+        </div>
+        <nav class="nav-list">
+          <a href="#hero">总览</a>
+          <a href="#frontier">前沿版图</a>
+          <a href="#roadmap">教学计划</a>
+          <a href="#course-browser">完整教案</a>
+          <a href="#concepts">算法通俗课</a>
+          <a href="#architecture">落地架构</a>
+          <a href="#labs">示例代码</a>
+          <a href="#projects">阶段项目</a>
+          <a href="#resources">资源包</a>
+        </nav>
+        <div class="sidebar-card">
+          <span class="eyebrow">适合谁</span>
+          <strong>开发者 + 技术负责人</strong>
+          <p>适合想把大模型接进产品、平台、内部工具或工作流的人。</p>
+        </div>
+        <div class="sidebar-card">
+          <span class="eyebrow">学习原则</span>
+          <ul>
+            <li>先会用，再懂原理</li>
+            <li>先做小闭环，再做大系统</li>
+            <li>先评估，再放生产</li>
+          </ul>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section id="hero" class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">Teacher Mode</span>
+            <h2>把晦涩的大模型技术，讲成你能直接上手的工程课</h2>
+            <p>
+              这份交互式教案聚焦 2026-03-25
+              前后主流前沿模型方向，按“概念理解 → API 接入 → RAG → 工具调用 → Agent
+              → 评测与上线”的顺序，配套一套从新手到精通的 12 周完整课程。
+            </p>
+            <div class="hero-actions">
+              <a class="button primary" href="#roadmap">先看教学计划</a>
+              <a class="button secondary" href="#labs">直接看代码实验</a>
+              <a class="button secondary" href="./handbook/full-course-handbook.md">打开 Markdown 讲义</a>
+            </div>
+          </div>
+          <div class="hero-panel">
+            <div class="metric-grid" id="metric-grid"></div>
+          </div>
+        </section>
+
+        <section id="frontier" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Market Snapshot</span>
+              <h3>前沿模型版图</h3>
+            </div>
+            <p>重点不是死记型号，而是看清每类模型最适合解决什么业务问题。</p>
+          </div>
+          <div id="frontier-grid" class="card-grid"></div>
+        </section>
+
+        <section id="roadmap" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Curriculum</span>
+              <h3>12 周学习路线图</h3>
+            </div>
+            <p>先看 4 个学习阶段，再进入完整逐周逐课时教案。</p>
+          </div>
+          <div class="timeline-wrap">
+            <div id="timeline-list" class="timeline-list"></div>
+            <div id="timeline-detail" class="detail-card"></div>
+          </div>
+        </section>
+
+        <section id="course-browser" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Full Syllabus</span>
+              <h3>完整 12 周逐课时教案</h3>
+            </div>
+            <p>每周 3 课，按“为什么学、怎么理解、怎么上手、怎么复盘”组织。</p>
+          </div>
+          <div id="course-overview" class="card-grid"></div>
+          <div class="course-browser">
+            <div id="week-list" class="timeline-list"></div>
+            <div class="course-detail-stack">
+              <div id="week-detail" class="detail-card"></div>
+              <div class="lesson-browser">
+                <div id="lesson-list" class="lesson-list"></div>
+                <div id="lesson-detail" class="detail-card"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="concepts" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Algorithm Made Easy</span>
+              <h3>把算法讲明白</h3>
+            </div>
+            <p>每个概念都用“生活类比 + 工程意义 + 常见误区”三板斧解释。</p>
+          </div>
+          <div class="concepts-wrap">
+            <div id="concept-list" class="chip-grid"></div>
+            <div id="concept-detail" class="detail-card concept-detail"></div>
+          </div>
+        </section>
+
+        <section id="architecture" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Architecture</span>
+              <h3>模型落地架构图</h3>
+            </div>
+            <p>真正好用的大模型系统，不是只调一个 API，而是整条链路要协同。</p>
+          </div>
+          <div class="architecture-wrap">
+            <div id="architecture-flow" class="architecture-flow"></div>
+            <div id="architecture-detail" class="detail-card"></div>
+          </div>
+        </section>
+
+        <section id="labs" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Code Lab</span>
+              <h3>示例代码实验室</h3>
+            </div>
+            <p>以工程视角组织示例：统一接入、结构化输出、RAG、工具调用、Agent。</p>
+          </div>
+          <div class="lab-toolbar">
+            <div id="lab-tabs" class="tabs"></div>
+            <div id="language-tabs" class="tabs compact"></div>
+          </div>
+          <div class="lab-layout">
+            <div id="lab-detail" class="detail-card"></div>
+            <div class="code-panel">
+              <div class="code-head">
+                <strong id="code-title">示例代码</strong>
+                <button id="copy-code" class="copy-button">复制代码</button>
+              </div>
+              <pre><code id="code-block"></code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="projects" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Deliverables</span>
+              <h3>阶段项目与毕业作品</h3>
+            </div>
+            <p>用项目倒逼理解，把“会聊天”升级成“会工作”的 AI 系统。</p>
+          </div>
+          <div id="project-grid" class="card-grid"></div>
+        </section>
+
+        <section id="resources" class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Resources</span>
+              <h3>资源包</h3>
+            </div>
+            <p>这里放好了整套课程的代码示例、Markdown 讲义和 React 版本模板。</p>
+          </div>
+          <div class="card-grid">
+            <article class="card">
+              <span class="eyebrow">Examples</span>
+              <h4>每周示例代码 + 作业答案</h4>
+              <p>按 12 周课程节奏提供 `Node.js`、`Python` 示例，并附 `homework-answer.md`。</p>
+              <div class="tag-row">
+                <a class="tag" href="./examples/README.md">打开示例目录</a>
+              </div>
+            </article>
+            <article class="card">
+              <span class="eyebrow">Handbook</span>
+              <h4>可打印 Markdown 讲义</h4>
+              <p>适合导出 PDF、发给学员、做内部培训材料。</p>
+              <div class="tag-row">
+                <a class="tag" href="./handbook/full-course-handbook.md">打开讲义</a>
+                <a class="tag" href="./handbook/README.md">导出说明</a>
+              </div>
+            </article>
+            <article class="card">
+              <span class="eyebrow">React</span>
+              <h4>React 可运行课程站</h4>
+              <p>已补齐 `package.json`、Vite 配置和依赖锁文件，可直接安装运行。</p>
+              <div class="tag-row">
+                <a class="tag" href="./react-course/README.md">打开模板说明</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <p>建议学习节奏：每天 60~90 分钟，学完一个模块就做一个最小可运行闭环。</p>
+        </footer>
+      </main>
+    </div>
+
+    <script src="./curriculum-data.js"></script>
+    <script src="./script.js"></script>
+  </body>
+</html>
