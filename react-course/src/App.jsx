@@ -12,10 +12,12 @@ import HomeworkPanel from "./components/HomeworkPanel";
 import MarkdownRenderer from "./components/MarkdownRenderer";
 import DemoLabPanel from "./components/DemoLabPanel";
 import StartHerePanel from "./components/StartHerePanel";
+import DocsHomePanel from "./components/DocsHomePanel";
 import PathDashboard from "./components/PathDashboard";
 import CapabilityMap from "./components/CapabilityMap";
 import ProjectJourneyPanel from "./components/ProjectJourneyPanel";
 import useLocalStorage from "./hooks/useLocalStorage";
+import { resolvePublicPath } from "./utils/path";
 import {
   formatDateTime,
   getCapabilityCoverage,
@@ -39,6 +41,25 @@ const defaultProgress = {
   selectedLessonId: weeks[0].lessons[0].id,
   completedLessonIds: [],
   lastVisitedAt: "",
+};
+
+const docsSectionsByView = {
+  course: [
+    { href: "#docs-home", label: "首页概览" },
+    { href: "#start-here", label: "新手起步" },
+    { href: "#learning-paths", label: "路径总览" },
+    { href: "#course-backbone", label: "课程全景" },
+    { href: "#capability-map", label: "能力图谱" },
+    { href: "#project-journey", label: "项目闯关" },
+    { href: "#week-focus", label: "本周任务" },
+    { href: "#lesson-overview", label: "当前课时" },
+    { href: "#demo-lab", label: "动手实验室" },
+  ],
+  homework: [
+    { href: "#homework-editor", label: "作业编辑" },
+    { href: "#homework-answer", label: "答案参考" },
+  ],
+  handbook: [{ href: "#handbook", label: "讲义阅读" }],
 };
 
 export default function App() {
@@ -111,13 +132,14 @@ export default function App() {
   }, [homeworkSubmissions, selectedWeek]);
 
   const selectedWeekDemo = demoRegistry[selectedWeek.id];
+  const activeDocsSections = docsSectionsByView[activeView] || docsSectionsByView.course;
 
   useEffect(() => {
     let cancelled = false;
     setHandbookLoading(true);
     setHandbookError("");
 
-    fetch("/handbook/full-course-handbook.md")
+    fetch(resolvePublicPath("handbook/full-course-handbook.md"))
       .then((response) => {
         if (!response.ok) {
           throw new Error("讲义加载失败");
@@ -149,7 +171,7 @@ export default function App() {
     let cancelled = false;
     setAnswerLoading(true);
 
-    fetch(getWeekAnswerPath(selectedWeek.id))
+    fetch(resolvePublicPath(getWeekAnswerPath(selectedWeek.id)))
       .then((response) => {
         if (!response.ok) {
           throw new Error("答案加载失败");
@@ -238,6 +260,13 @@ export default function App() {
   function renderCourseView() {
     return (
       <>
+        <DocsHomePanel
+          selectedWeek={selectedWeek}
+          selectedLesson={selectedLesson}
+          recommendation={recommendation}
+          overallProgress={overallProgress}
+        />
+
         <StartHerePanel
           learnerProfiles={learnerProfiles}
           learnerProfileId={learnerProfileId}
@@ -257,7 +286,7 @@ export default function App() {
           completedLessonIds={completedLessonIds}
         />
 
-        <section className="card">
+        <section className="card" id="course-backbone">
           <span className="eyebrow">Course Backbone</span>
           <h3>课程全景</h3>
           <p className="muted-text">
@@ -321,7 +350,7 @@ export default function App() {
         <CapabilityMap capabilityMap={capabilityCoverage} />
         <ProjectJourneyPanel projectJourney={projectJourney} />
 
-        <section className="card week-summary">
+        <section className="card week-summary" id="week-focus">
           <span className="eyebrow">{selectedWeek.stage}</span>
           <h3>
             {selectedWeek.label} · {selectedWeek.title}
@@ -373,7 +402,7 @@ export default function App() {
 
   function renderHandbookView() {
     return (
-      <section className="card handbook-page">
+      <section className="card handbook-page" id="handbook">
         <div className="handbook-head">
           <div>
             <span className="eyebrow">Handbook</span>
@@ -398,8 +427,8 @@ export default function App() {
         <div className="brand">
           <div className="brand-mark">AI</div>
           <div>
-            <h1>AI 课程站</h1>
-            <p>支持进度保存、作业提交和在线讲义阅读</p>
+            <h1>AI 学习文档</h1>
+            <p>支持路径学习、作业提交和在线讲义阅读的文档站</p>
           </div>
         </div>
 
@@ -416,21 +445,38 @@ export default function App() {
         </div>
 
         <div className="card sidebar-card">
-          <span className="eyebrow">Local Save</span>
-          <strong>数据自动保存在当前浏览器</strong>
-          <p>包括已完成课时、最近学习位置、作业草稿与提交记录。</p>
+          <span className="eyebrow">Docs Nav</span>
+          <strong>页面导航</strong>
+          <p>像在线文档一样，先按目录跳转，再进入具体内容阅读。</p>
+          <nav className="sidebar-link-list" aria-label="页面导航">
+            {activeDocsSections.map((section) => (
+              <a key={section.href} className="sidebar-link" href={section.href}>
+                {section.label}
+              </a>
+            ))}
+          </nav>
         </div>
 
-        <WeekList
-          title="课程周次"
-          weeks={weeks}
-          selectedWeekId={selectedWeek.id}
-          onChange={handleWeekChange}
-          getMeta={(week) => {
-            const progress = getWeekCompletion(week, completedLessonIds);
-            return `${progress.completedCount}/${progress.totalCount} 完成`;
-          }}
-        />
+        {activeView === "course" ? (
+          <div className="card sidebar-card">
+            <WeekList
+              title="课程章节"
+              weeks={weeks}
+              selectedWeekId={selectedWeek.id}
+              onChange={handleWeekChange}
+              getMeta={(week) => {
+                const progress = getWeekCompletion(week, completedLessonIds);
+                return `${progress.completedCount}/${progress.totalCount} 完成`;
+              }}
+            />
+          </div>
+        ) : null}
+
+        <div className="card sidebar-card">
+          <span className="eyebrow">Local Save</span>
+          <strong>学习进度自动保存</strong>
+          <p>包括已完成课时、最近学习位置、作业草稿与提交记录。</p>
+        </div>
       </aside>
 
       <main className="main">

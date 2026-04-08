@@ -37,6 +37,59 @@ npm run build
 npm run preview
 ```
 
+## 部署到 GitHub Pages
+
+这个项目已经支持通过 GitHub Pages 免费部署成在线课程文档站。
+
+### 前提
+
+- 仓库托管在 GitHub
+- 默认发布分支为 `main`
+- GitHub 仓库已开启 `Pages`
+
+### 发布方式
+
+仓库根目录已经包含 GitHub Actions 工作流：
+
+- `.github/workflows/deploy-pages.yml`
+
+当你把代码 push 到 `main` 后，会自动：
+
+1. 安装 `react-course/` 依赖
+2. 运行测试
+3. 构建静态站
+4. 发布 `react-course/dist` 到 GitHub Pages
+
+### GitHub Pages 设置
+
+到仓库页面：
+
+`Settings` -> `Pages`
+
+确认 Source 使用：
+
+- `GitHub Actions`
+
+### 访问地址
+
+如果仓库名是 `ai-sdddup`，默认访问地址通常是：
+
+```bash
+https://Q-dynasty.github.io/ai-sdddup/
+```
+
+如果你后面绑定自定义域名，可以通过环境变量覆盖基础路径：
+
+```bash
+VITE_BASE_PATH=/
+```
+
+当前 `vite.config.js` 已经支持：
+
+- 本地开发默认走 `/`
+- GitHub Actions 构建时自动走 `/${仓库名}/`
+- 手动通过 `VITE_BASE_PATH` 覆盖
+
 ## 说明
 
 - 当前项目使用：

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { resolvePublicPath } from "../utils/path";
 
 const languageOptions = [
   { id: "js", label: "Node / JS" },
@@ -36,7 +37,7 @@ export default function DemoLabPanel({ week, demo }) {
     let cancelled = false;
     setCodeLoading(true);
 
-    fetch(selectedExampleFile)
+    fetch(resolvePublicPath(selectedExampleFile))
       .then((response) => {
         if (!response.ok) {
           throw new Error("示例代码加载失败");
@@ -99,7 +100,7 @@ export default function DemoLabPanel({ week, demo }) {
   const estimatedMinutes = demo.estimatedMinutes || 20;
 
   return (
-    <section className="demo-layout">
+    <section className="demo-layout" id="demo-lab">
       <div className="card demo-card">
         <span className="eyebrow">Guided Lab</span>
         <h3>

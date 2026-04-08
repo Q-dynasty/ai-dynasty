@@ -32,7 +32,7 @@ export default function HomeworkPanel({
 
   return (
     <section className="homework-layout">
-      <div className="card homework-card">
+      <div className="card homework-card" id="homework-editor">
         <span className="eyebrow">Homework</span>
         <h3>
           {week.label} · {week.title}
@@ -151,7 +151,7 @@ export default function HomeworkPanel({
         </div>
       </div>
 
-      <div className="card answer-card">
+      <div className="card answer-card" id="homework-answer">
         <span className="eyebrow">Answer Key</span>
         <h3>作业答案参考</h3>
         {showAnswer ? (

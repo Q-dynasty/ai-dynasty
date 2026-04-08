@@ -1,6 +1,6 @@
 export default function CapabilityMap({ capabilityMap }) {
   return (
-    <section className="card">
+    <section className="card" id="capability-map">
       <div className="panel-head">
         <div>
           <span className="eyebrow">Capability Map</span>
