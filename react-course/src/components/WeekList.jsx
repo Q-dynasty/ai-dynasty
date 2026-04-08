@@ -1,6 +1,6 @@
 export default function WeekList({ title = "周次导航", weeks, selectedWeekId, onChange, getMeta }) {
   return (
-    <div className="week-list">
+    <nav className="week-list" aria-label={title}>
       <div className="section-title">
         <span className="eyebrow">Weeks</span>
         <h3>{title}</h3>
@@ -16,6 +16,6 @@ export default function WeekList({ title = "周次导航", weeks, selectedWeekId
           {getMeta ? <span className="nav-meta">{getMeta(week)}</span> : null}
         </button>
       ))}
-    </div>
+    </nav>
   );
 }

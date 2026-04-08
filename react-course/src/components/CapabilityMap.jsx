@@ -1,6 +1,6 @@
 export default function CapabilityMap({ capabilityMap }) {
   return (
-    <section className="card">
+    <section className="card" id="capability-map">
       <div className="panel-head">
         <div>
           <span className="eyebrow">Capability Map</span>
@@ -17,6 +17,18 @@ export default function CapabilityMap({ capabilityMap }) {
             <span className="tag">
               已覆盖 {role.coveredCount}/{role.totalCount} · {role.percent}%
             </span>
+            <div className="section-block capability-signal-block">
+              <strong>JD 关注点</strong>
+              <span>{role.jdFocus?.join(" / ")}</span>
+            </div>
+            <div className="section-block capability-signal-block">
+              <strong>简历信号</strong>
+              <span>{role.resumeSignals?.join(" / ")}</span>
+            </div>
+            <div className="section-block capability-signal-block">
+              <strong>面试信号</strong>
+              <span>{role.interviewSignals?.join(" / ")}</span>
+            </div>
             <ul className="tag-list">
               {role.capabilities.map((capability) => (
                 <li key={capability.title}>{capability.title}</li>

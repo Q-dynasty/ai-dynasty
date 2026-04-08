@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { resolvePublicPath } from "../utils/path";
 
 const languageOptions = [
   { id: "js", label: "Node / JS" },
@@ -36,7 +37,7 @@ export default function DemoLabPanel({ week, demo }) {
     let cancelled = false;
     setCodeLoading(true);
 
-    fetch(selectedExampleFile)
+    fetch(resolvePublicPath(selectedExampleFile))
       .then((response) => {
         if (!response.ok) {
           throw new Error("示例代码加载失败");
@@ -99,7 +100,7 @@ export default function DemoLabPanel({ week, demo }) {
   const estimatedMinutes = demo.estimatedMinutes || 20;
 
   return (
-    <section className="demo-layout">
+    <section className="demo-layout" id="demo-lab">
       <div className="card demo-card">
         <span className="eyebrow">Guided Lab</span>
         <h3>
@@ -150,6 +151,14 @@ export default function DemoLabPanel({ week, demo }) {
           </pre>
         </div>
 
+        <section className="doc-section" id="lab-expected-output">
+          <div className="doc-section-head">
+            <span className="eyebrow">Output</span>
+            <h4>预期输出</h4>
+          </div>
+          <p>{demo.expectedOutput}</p>
+        </section>
+
         <div className="section-block">
           <strong>完成标准</strong>
           <ul>
@@ -159,6 +168,18 @@ export default function DemoLabPanel({ week, demo }) {
           </ul>
         </div>
 
+        <section className="doc-section" id="lab-troubleshooting">
+          <div className="doc-section-head">
+            <span className="eyebrow">Fix</span>
+            <h4>排查步骤</h4>
+          </div>
+          <ul>
+            {demo.troubleshootingSteps.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+
         <div className="section-block">
           <strong>常见报错</strong>
           <ul>
@@ -167,6 +188,22 @@ export default function DemoLabPanel({ week, demo }) {
             ))}
           </ul>
         </div>
+
+        <section className="doc-section" id="lab-evidence">
+          <div className="doc-section-head">
+            <span className="eyebrow">Proof</span>
+            <h4>完成证据</h4>
+          </div>
+          <p>{demo.evidencePrompt}</p>
+        </section>
+
+        <section className="doc-section" id="lab-stretch">
+          <div className="doc-section-head">
+            <span className="eyebrow">Stretch</span>
+            <h4>挑战升级</h4>
+          </div>
+          <p>{demo.stretchChallenge}</p>
+        </section>
 
         <div className="section-block">
           <strong>最近运行记录</strong>

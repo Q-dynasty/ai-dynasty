@@ -32,12 +32,14 @@ export default function HomeworkPanel({
 
   return (
     <section className="homework-layout">
-      <div className="card homework-card">
+      <div className="card homework-card" id="homework-editor">
         <span className="eyebrow">Homework</span>
         <h3>
           {week.label} · {week.title}
         </h3>
-        <p className="muted-text">本周建议先完成下面这些练习，再提交你的理解和代码路径。</p>
+        <p className="muted-text">
+          不只是交作业，而是把本周学习沉淀成可复盘、可验收、可展示给面试官的阶段成果。
+        </p>
 
         <div className="meta-grid">
           <div className="mini-card">
@@ -55,13 +57,22 @@ export default function HomeworkPanel({
         </div>
 
         <div className="section-block">
-          <strong>本周课后作业</strong>
+          <strong>阶段作业清单</strong>
           <ul className="goal-list">
             {week.lessons.map((lesson) => (
               <li key={lesson.id}>
                 {lesson.label}：{lesson.homework}
               </li>
             ))}
+          </ul>
+        </div>
+
+        <div className="section-block">
+          <strong>提交前自检</strong>
+          <ul className="goal-list">
+            <li>你是否能解释本周产出为什么和真实项目有关。</li>
+            <li>你是否保留了实验截图、代码路径和关键输出。</li>
+            <li>你是否能用 3 句话说清楚自己这周真正学会了什么。</li>
           </ul>
         </div>
 
@@ -151,7 +162,7 @@ export default function HomeworkPanel({
         </div>
       </div>
 
-      <div className="card answer-card">
+      <div className="card answer-card" id="homework-answer">
         <span className="eyebrow">Answer Key</span>
         <h3>作业答案参考</h3>
         {showAnswer ? (

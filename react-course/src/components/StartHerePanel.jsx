@@ -1,13 +1,13 @@
 export default function StartHerePanel({ learnerProfiles, learnerProfileId, onSelectProfile, recommendation }) {
   return (
-    <section className="card start-here-panel">
+    <section className="card start-here-panel" id="start-here">
       <div className="panel-head">
         <div>
           <span className="eyebrow">Start Here</span>
           <h2>开始学习</h2>
         </div>
         <p className="muted-text">
-          借鉴主流课程平台的做法，这里先帮你判断起点，再告诉你今天该学什么。
+          先确定你属于哪类学习者，再决定从哪里读起，这样比直接翻课程目录更不容易迷路。
         </p>
       </div>
 

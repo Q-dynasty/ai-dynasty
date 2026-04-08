@@ -755,10 +755,25 @@ function buildLessonExplanations(lesson) {
   };
 }
 
+function buildLessonNarratives(week, lesson, weekMeta) {
+  const pitfalls = [
+    `只会复述 ${lesson.title} 的定义，却说不清它为什么会影响 ${week.output}。`,
+    `能跟着演示做出来，但一换成自己的业务场景就不知道该怎么改。`,
+  ];
+
+  return {
+    realCase: `真实项目里，这节课常对应“${lesson.demo}”这一类需求，因为团队不仅要跑通功能，还要能解释为什么这么设计。`,
+    pitfalls,
+    projectApplication: `放到当前项目里，这节课对应把「${lesson.title}」落实到「${week.output}」这项阶段产出上，并补齐 ${weekMeta.jdKeywords.join(" / ")} 这些岗位高频能力。`,
+    interviewAnswer: `面试里我会先说明 ${lesson.title} 解决的核心问题，再讲我是如何把它接进 ${week.title} 的产出链路，最后补一句我会怎么验证结果是否可靠。`,
+  };
+}
+
 function buildLessonMetadata(week, lesson, index) {
   const weekMeta = weekMetadataMap[week.id];
   const previousLesson = week.lessons[index - 1];
   const nextLesson = week.lessons[index + 1];
+  const lessonNarratives = buildLessonNarratives(week, lesson, weekMeta);
 
   return {
     level: getLessonLevel(week),
@@ -775,6 +790,10 @@ function buildLessonMetadata(week, lesson, index) {
       `只记定义，不知道 ${lesson.title} 在实际项目里什么时候用`,
       `能复述概念，但不能把 ${lesson.title} 和本周产出连接起来`,
     ],
+    realCase: lessonNarratives.realCase,
+    pitfalls: lessonNarratives.pitfalls,
+    projectApplication: lessonNarratives.projectApplication,
+    interviewAnswer: lessonNarratives.interviewAnswer,
     explanations: buildLessonExplanations(lesson),
     prerequisiteRescue: previousLesson
       ? `先回到上一课「${previousLesson.title}」，把它讲通后再回来，你会更容易理解这一课。`

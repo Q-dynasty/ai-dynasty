@@ -1,6 +1,6 @@
 export default function ProjectJourneyPanel({ projectJourney }) {
   return (
-    <section className="card">
+    <section className="card" id="project-journey">
       <div className="panel-head">
         <div>
           <span className="eyebrow">Projects</span>

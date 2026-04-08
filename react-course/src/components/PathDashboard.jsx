@@ -8,13 +8,13 @@ export default function PathDashboard({
   completedLessonIds,
 }) {
   return (
-    <section className="card">
+    <section className="card" id="learning-paths">
       <div className="panel-head">
         <div>
           <span className="eyebrow">Paths</span>
           <h3>学习主线</h3>
         </div>
-        <p className="muted-text">把课程从“按周浏览”改成“按目标推进”，更接近市面优秀学习产品的组织方式。</p>
+        <p className="muted-text">把课程从“按周浏览”改成“按目标推进”，阅读体验会更像一套可连续跟读的学习文档。</p>
       </div>
 
       <div className="path-grid">
