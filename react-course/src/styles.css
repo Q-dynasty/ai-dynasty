@@ -371,7 +371,10 @@ select {
 }
 
 .project-mainline,
-.stage-learning-pack {
+.stage-learning-pack,
+.career-map-page,
+.learning-hub-page,
+.doc-library-page {
   display: grid;
   gap: 20px;
 }
@@ -466,6 +469,15 @@ select {
   margin: 18px 0 0;
   color: var(--muted);
   line-height: 1.7;
+}
+
+.capability-signal-block {
+  display: grid;
+  gap: 6px;
+}
+
+.doc-library-reading {
+  overflow: hidden;
 }
 
 .form-grid {

@@ -92,3 +92,26 @@ export const learningHubSections = [
   { id: "hub-backlog", title: "待补知识点" },
   { id: "hub-reflection", title: "阶段复盘" },
 ];
+
+export const docLibraryTopics = [
+  {
+    id: "rag",
+    label: "RAG",
+    summary: "围绕检索、切块、引用回答和效果分析，建立可追溯的知识问答链路。",
+  },
+  {
+    id: "agent",
+    label: "Agent",
+    summary: "围绕 Tool Calling、状态流转和停止条件，理解什么场景真的值得上 Agent。",
+  },
+  {
+    id: "eval",
+    label: "Eval",
+    summary: "围绕题集、回归、风险控制和上线验证，把 AI 应用从能跑升级成可治理。",
+  },
+  {
+    id: "deployment",
+    label: "Deployment",
+    summary: "围绕发布、缓存、路由、监控和成本治理，补齐最后一公里工程能力。",
+  },
+];

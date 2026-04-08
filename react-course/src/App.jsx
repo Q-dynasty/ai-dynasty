@@ -9,19 +9,21 @@ import {
 import WeekList from "./components/WeekList";
 import LessonPanel from "./components/LessonPanel";
 import HomeworkPanel from "./components/HomeworkPanel";
-import MarkdownRenderer from "./components/MarkdownRenderer";
 import DemoLabPanel from "./components/DemoLabPanel";
 import StartHerePanel from "./components/StartHerePanel";
 import DocsHomePanel from "./components/DocsHomePanel";
 import ProductHomePage from "./components/ProductHomePage";
 import ProjectMainlinePage from "./components/ProjectMainlinePage";
 import StageLearningPackPage from "./components/StageLearningPackPage";
+import CareerMapPage from "./components/CareerMapPage";
+import LearningHubPage from "./components/LearningHubPage";
+import DocLibraryPage from "./components/DocLibraryPage";
 import PathDashboard from "./components/PathDashboard";
 import CapabilityMap from "./components/CapabilityMap";
 import ProjectJourneyPanel from "./components/ProjectJourneyPanel";
 import useLocalStorage from "./hooks/useLocalStorage";
 import { resolvePublicPath } from "./utils/path";
-import { flagshipProject, projectStages } from "./data/productData.mjs";
+import { docLibraryTopics, flagshipProject, projectStages } from "./data/productData.mjs";
 import { getCurrentStage, getTodayTask, getVisibleStageLessons } from "./utils/product";
 import {
   formatDateTime,
@@ -66,12 +68,15 @@ const docsSectionsByView = {
     { href: "#demo-lab", label: "阶段实验" },
   ],
   lab: [{ href: "#demo-lab", label: "实验内容" }],
-  career: [{ href: "#capability-map", label: "岗位能力" }],
+  career: [{ href: "#career-map-page", label: "岗位映射" }],
   hub: [
+    { href: "#learning-hub-page", label: "学习中枢" },
     { href: "#homework-editor", label: "作业编辑" },
-    { href: "#homework-answer", label: "答案参考" },
   ],
-  library: [{ href: "#handbook", label: "讲义阅读" }],
+  library: [
+    { href: "#doc-library-page", label: "知识图谱" },
+    { href: "#handbook", label: "讲义阅读" },
+  ],
 };
 
 export default function App() {
@@ -93,6 +98,12 @@ export default function App() {
     "ai-course-homework-v1",
     {},
   );
+  const [knowledgeBacklog] = useLocalStorage("ai-product-knowledge-backlog-v1", [
+    "切块策略为什么会直接影响召回质量",
+    "Agent 什么时候该上，什么时候不该上",
+    "Eval 失败后应该先查 Prompt、数据还是题集",
+  ]);
+  const [stageReflections] = useLocalStorage("ai-product-stage-reflections-v1", {});
   const [handbookMarkdown, setHandbookMarkdown] = useState("");
   const [handbookLoading, setHandbookLoading] = useState(false);
   const [handbookError, setHandbookError] = useState("");
@@ -562,58 +573,37 @@ export default function App() {
   }
 
   function renderCareerView() {
-    return (
-      <>
-        <section className="card" id="career-map">
-          <span className="eyebrow">Career</span>
-          <h3>求职能力映射</h3>
-          <p>把当前阶段学习结果映射到岗位能力、JD 关键词和可写项目成果。</p>
-          <div className="meta-grid">
-            <div className="mini-card">
-              <strong>当前阶段</strong>
-              <span>{currentStage.title}</span>
-            </div>
-            <div className="mini-card">
-              <strong>下一步推荐</strong>
-              <span>{recommendation.title}</span>
-            </div>
-          </div>
-        </section>
-        <CapabilityMap capabilityMap={capabilityCoverage} />
-      </>
-    );
+    return <CareerMapPage currentStage={currentStage} capabilityCoverage={capabilityCoverage} />;
   }
 
   function renderHomeworkView() {
     return (
-      <HomeworkPanel
-        week={selectedWeek}
-        submission={currentSubmission}
-        onSave={handleSaveHomework}
-        answerMarkdown={answerMarkdown}
-        answerLoading={answerLoading}
-      />
+      <LearningHubPage
+        currentStage={currentStage}
+        knowledgeBacklog={knowledgeBacklog}
+        reflections={stageReflections}
+        overallProgress={overallProgress}
+        recentLab={selectedWeekDemo?.title || currentStage.title}
+      >
+        <HomeworkPanel
+          week={selectedWeek}
+          submission={currentSubmission}
+          onSave={handleSaveHomework}
+          answerMarkdown={answerMarkdown}
+          answerLoading={answerLoading}
+        />
+      </LearningHubPage>
     );
   }
 
   function renderHandbookView() {
     return (
-      <section className="card handbook-page" id="handbook">
-        <div className="handbook-head">
-          <div>
-            <span className="eyebrow">Handbook</span>
-            <h3>Markdown 讲义在线阅读</h3>
-          </div>
-          <div className="tag-row">
-            <span className="tag">来源：public/handbook/full-course-handbook.md</span>
-          </div>
-        </div>
-        {handbookLoading ? <p className="empty-state">正在加载讲义...</p> : null}
-        {handbookError ? <p className="empty-state">{handbookError}</p> : null}
-        {!handbookLoading && !handbookError ? (
-          <MarkdownRenderer markdown={handbookMarkdown} emptyText="讲义内容为空。" />
-        ) : null}
-      </section>
+      <DocLibraryPage
+        handbookLoading={handbookLoading}
+        handbookError={handbookError}
+        handbookMarkdown={handbookMarkdown}
+        topics={docLibraryTopics}
+      />
     );
   }
 

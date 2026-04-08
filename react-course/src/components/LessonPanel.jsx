@@ -37,7 +37,11 @@ export default function LessonPanel({
     `如果你现在看不懂，先回到 ${week.label} 的前一节，或者先复习「${lesson.why}」对应的基础概念，再回来继续。`;
   const lessonSections = [
     { id: "lesson-why", label: "为什么学" },
+    { id: "lesson-real-case", label: "真实案例" },
+    { id: "lesson-pitfalls", label: "常见误区" },
+    { id: "lesson-project-application", label: "项目应用" },
     { id: "lesson-role-coverage", label: "岗位覆盖" },
+    { id: "lesson-interview", label: "面试表达" },
     { id: "lesson-completion", label: "完成标准" },
   ];
 
@@ -138,6 +142,34 @@ export default function LessonPanel({
           </div>
         </section>
 
+        <section className="doc-section" id="lesson-real-case">
+          <div className="doc-section-head">
+            <span className="eyebrow">Case</span>
+            <h4>真实案例</h4>
+          </div>
+          <p>{lesson.realCase}</p>
+        </section>
+
+        <section className="doc-section" id="lesson-pitfalls">
+          <div className="doc-section-head">
+            <span className="eyebrow">Pitfalls</span>
+            <h4>常见误区</h4>
+          </div>
+          <ul>
+            {(lesson.pitfalls || lesson.commonPitfalls || []).map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="doc-section" id="lesson-project-application">
+          <div className="doc-section-head">
+            <span className="eyebrow">Project</span>
+            <h4>放到当前项目里怎么用</h4>
+          </div>
+          <p>{lesson.projectApplication}</p>
+        </section>
+
         <section className="doc-section" id="lesson-role-coverage">
           <div className="doc-section-head">
             <span className="eyebrow">Jobs</span>
@@ -187,6 +219,14 @@ export default function LessonPanel({
             </div>
           </div>
           <p>{lesson.homework}</p>
+        </section>
+
+        <section className="doc-section" id="lesson-interview">
+          <div className="doc-section-head">
+            <span className="eyebrow">Interview</span>
+            <h4>面试怎么说</h4>
+          </div>
+          <p>{lesson.interviewAnswer}</p>
         </section>
 
         <section className="doc-section" id="lesson-completion">

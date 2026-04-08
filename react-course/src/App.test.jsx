@@ -37,6 +37,19 @@ test("lets the learner open the project mainline and current stage pack", async 
   expect(screen.getByText("本阶段可写进简历的成果")).toBeInTheDocument();
 });
 
+test("shows deeper lesson sections for misconceptions, project application, and interview framing", async () => {
+  const user = userEvent.setup();
+
+  render(<App />);
+
+  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
+
+  expect(await screen.findByRole("heading", { name: "常见误区" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "放到当前项目里怎么用" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "真实案例" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "面试怎么说" })).toBeInTheDocument();
+});
+
 test("switches lesson explanation modes and shows prerequisite rescue guidance", async () => {
   const user = userEvent.setup();
 
@@ -77,6 +90,38 @@ test("shows guided lab metadata for beginners", async () => {
   expect(screen.getAllByText("完成标准").length).toBeGreaterThan(0);
   expect(screen.getByText("常见报错")).toBeInTheDocument();
   expect(screen.getByText("知道如何配置 OPENAI_API_KEY")).toBeInTheDocument();
+});
+
+test("shows formal lab outputs and career mapping surfaces", async () => {
+  const user = userEvent.setup();
+
+  render(<App />);
+
+  await user.click(screen.getByRole("button", { name: "实验室" }));
+  expect(await screen.findByText("预期输出")).toBeInTheDocument();
+  expect(screen.getByText("排查步骤")).toBeInTheDocument();
+  expect(screen.getByText("完成证据")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "求职地图" }));
+  expect(await screen.findByText("本阶段 JD 覆盖")).toBeInTheDocument();
+  expect(screen.getByText("简历可写成果")).toBeInTheDocument();
+  expect(screen.getByText("面试表达")).toBeInTheDocument();
+});
+
+test("shows the learning hub and the secondary doc library", async () => {
+  const user = userEvent.setup();
+
+  render(<App />);
+
+  await user.click(screen.getByRole("button", { name: "学习中枢" }));
+  expect(await screen.findByText("待补知识点")).toBeInTheDocument();
+  expect(screen.getByText("阶段复盘")).toBeInTheDocument();
+  expect(screen.getByText("最近实验")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "文档库" }));
+  expect(await screen.findByRole("heading", { name: "知识图谱与文档库" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "RAG" })).toHaveAttribute("href", "#topic-rag");
+  expect(screen.getByText("在线讲义阅读")).toBeInTheDocument();
 });
 
 test("shows job metadata on lessons and updates capability coverage after completion", async () => {

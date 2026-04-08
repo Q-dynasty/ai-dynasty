@@ -375,12 +375,74 @@ const demoMetadata = {
   },
 };
 
+const formalLabOverrides = {
+  "week-1": {
+    expectedOutput: "返回最小调用请求结构、模型回答，以及你能解释 system / user 角色的差异。",
+    troubleshootingSteps: [
+      "先确认环境变量和依赖是否准备好。",
+      "再检查请求体里是否同时包含 system 和 user 消息。",
+      "最后对照返回结果，确认自己能说清每个字段的意义。",
+    ],
+    evidencePrompt: "截图保留请求参数、返回结果，并补 2 句说明你如何理解这次最小调用闭环。",
+    stretchChallenge: "把默认问题改成你自己的业务问题，再比较回答风格和长度变化。",
+  },
+  "week-5": {
+    expectedOutput: "返回检索片段、最终 Prompt 和带引用回答。",
+    troubleshootingSteps: [
+      "先确认检索片段是否命中问题主题。",
+      "再确认最终 Prompt 是否包含引用说明和拒答约束。",
+      "最后检查回答里是否真的引用了资料来源。",
+    ],
+    evidencePrompt: "截图展示检索结果、最终 Prompt 和回答结果，并说明引用为什么重要。",
+    stretchChallenge: "把 topK 从 2 改成 4，比对回答质量和噪声变化。",
+  },
+  "week-8": {
+    expectedOutput: "展示 Agent 的计划、执行、观察和结束状态。",
+    troubleshootingSteps: [
+      "先检查目标是否足够明确，不要一上来就给模糊任务。",
+      "再检查状态流转是否有停止条件。",
+      "最后确认每一步观察信息是否足够支撑下一步决策。",
+    ],
+    evidencePrompt: "截图保留 Agent 多步状态变化，并说明它为什么在该时刻结束。",
+    stretchChallenge: "给 Agent 增加一个失败分支，观察它如何回退或停止。",
+  },
+  "week-10": {
+    expectedOutput: "输出固定题集的通过/失败结果，并能指出哪一题需要回归修复。",
+    troubleshootingSteps: [
+      "先确认题集没有被临时改动。",
+      "再检查期望关键词和实际回答是否对齐。",
+      "最后判断失败是模型问题、Prompt 问题，还是评测题设计问题。",
+    ],
+    evidencePrompt: "截图展示评测结果，并写出 1 条你会优先修复的失败项。",
+    stretchChallenge: "给现有题集新增一题，验证新版本是否会在该场景退化。",
+  },
+};
+
+function buildFormalLabMetadata(weekId, demo, metadata) {
+  const override = formalLabOverrides[weekId] || {};
+
+  return {
+    expectedOutput:
+      override.expectedOutput || `你应该能看到「${demo.title}」的关键输出，并能解释它为什么证明这一步已经跑通。`,
+    troubleshootingSteps: override.troubleshootingSteps || [
+      `先对照实验主题「${demo.title}」，确认输入没有偏离本周目标。`,
+      `再检查输出是否满足完成标准中的关键项：${metadata.doneCriteria?.[0] || "完成核心结果"}`,
+      `如果结果不对，回到常见报错逐条排查，不要一次改很多地方。`,
+    ],
+    evidencePrompt:
+      override.evidencePrompt || `请保留输入、输出和你的解释截图，作为完成这次实验的证据。`,
+    stretchChallenge:
+      override.stretchChallenge || "把默认输入改成你自己的业务问题，再观察输出结果有什么变化。",
+  };
+}
+
 export const demoRegistry = Object.fromEntries(
   Object.entries(baseDemoRegistry).map(([weekId, demo]) => [
     weekId,
     {
       ...demo,
       ...demoMetadata[weekId],
+      ...buildFormalLabMetadata(weekId, demo, demoMetadata[weekId]),
     },
   ]),
 );
