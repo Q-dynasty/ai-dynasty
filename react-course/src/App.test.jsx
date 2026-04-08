@@ -2,21 +2,23 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
-test("shows the new guided-learning homepage sections", async () => {
+test("shows the product home hero and primary product navigation", async () => {
   render(<App />);
 
-  expect(await screen.findByText("开始学习")).toBeInTheDocument();
-  expect(await screen.findByText("学习主线")).toBeInTheDocument();
-  expect(await screen.findByText("岗位能力地图")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "项目闯关" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "阶段学习包" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "实验室" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "今天先做什么" })).toBeInTheDocument();
+  expect(screen.getByText("当前旗舰项目")).toBeInTheDocument();
+  expect(screen.getByText("下一步推荐")).toBeInTheDocument();
 });
 
-test("shows docs homepage shortcuts for the main learning sections", async () => {
+test("shows the product home project summary cards", async () => {
   render(<App />);
 
-  expect(await screen.findByRole("heading", { name: "文档首页" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "快速开始" })).toHaveAttribute("href", "#start-here");
-  expect(screen.getByRole("link", { name: "学习路径" })).toHaveAttribute("href", "#learning-paths");
-  expect(screen.getByRole("link", { name: "岗位能力地图" })).toHaveAttribute("href", "#capability-map");
+  expect(await screen.findByText("当前旗舰项目")).toBeInTheDocument();
+  expect(screen.getAllByText("当前阶段").length).toBeGreaterThan(0);
+  expect(screen.getByText("整体进度")).toBeInTheDocument();
 });
 
 test("switches lesson explanation modes and shows prerequisite rescue guidance", async () => {
@@ -24,7 +26,7 @@ test("switches lesson explanation modes and shows prerequisite rescue guidance",
 
   render(<App />);
 
-  await user.click(screen.getByRole("button", { name: "课程中心" }));
+  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
   await user.click(screen.getByRole("button", { name: "工程版" }));
 
   expect(screen.getByText("系统视角")).toBeInTheDocument();
@@ -32,8 +34,11 @@ test("switches lesson explanation modes and shows prerequisite rescue guidance",
 });
 
 test("shows an on-this-page table of contents for the selected lesson", async () => {
+  const user = userEvent.setup();
+
   render(<App />);
 
+  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
   expect(await screen.findByRole("heading", { name: "本页目录" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "为什么学" })).toHaveAttribute("href", "#lesson-why");
   expect(screen.getByRole("link", { name: "岗位覆盖" })).toHaveAttribute(
@@ -47,8 +52,11 @@ test("shows an on-this-page table of contents for the selected lesson", async ()
 });
 
 test("shows guided lab metadata for beginners", async () => {
+  const user = userEvent.setup();
+
   render(<App />);
 
+  await user.click(screen.getByRole("button", { name: "实验室" }));
   expect(await screen.findByRole("heading", { name: /动手实验室/i })).toBeInTheDocument();
   expect(screen.getAllByText("完成标准").length).toBeGreaterThan(0);
   expect(screen.getByText("常见报错")).toBeInTheDocument();
@@ -60,6 +68,7 @@ test("shows job metadata on lessons and updates capability coverage after comple
 
   render(<App />);
 
+  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
   expect(await screen.findByText("岗位覆盖")).toBeInTheDocument();
   expect(screen.getByText("JD 高频关键词")).toBeInTheDocument();
 

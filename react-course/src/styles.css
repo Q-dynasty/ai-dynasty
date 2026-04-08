@@ -365,6 +365,21 @@ select {
   flex-wrap: wrap;
 }
 
+.product-home {
+  display: grid;
+  gap: 20px;
+}
+
+.product-hero h2 {
+  margin: 8px 0 12px;
+}
+
+.product-hero-title {
+  margin: 0 0 8px;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
 .view-button,
 .primary-button,
 .secondary-button,
