@@ -21,6 +21,22 @@ test("shows the product home project summary cards", async () => {
   expect(screen.getByText("整体进度")).toBeInTheDocument();
 });
 
+test("lets the learner open the project mainline and current stage pack", async () => {
+  const user = userEvent.setup();
+
+  render(<App />);
+
+  await user.click(screen.getByRole("button", { name: "项目闯关" }));
+  expect(await screen.findByRole("heading", { name: "旗舰项目阶段图" })).toBeInTheDocument();
+  expect(screen.getByText("本阶段交付物")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "进入阶段学习包" }));
+  expect(await screen.findByRole("heading", { name: "阶段学习包" })).toBeInTheDocument();
+  expect(screen.getByText("本阶段必修课")).toBeInTheDocument();
+  expect(screen.getByText("阶段验收标准")).toBeInTheDocument();
+  expect(screen.getByText("本阶段可写进简历的成果")).toBeInTheDocument();
+});
+
 test("switches lesson explanation modes and shows prerequisite rescue guidance", async () => {
   const user = userEvent.setup();
 

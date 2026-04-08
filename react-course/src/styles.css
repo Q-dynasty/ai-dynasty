@@ -370,6 +370,12 @@ select {
   gap: 20px;
 }
 
+.project-mainline,
+.stage-learning-pack {
+  display: grid;
+  gap: 20px;
+}
+
 .product-hero h2 {
   margin: 8px 0 12px;
 }
@@ -434,6 +440,32 @@ select {
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 18px;
+}
+
+.project-stage-grid,
+.stage-lesson-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.project-stage-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.project-stage-card {
+  gap: 10px;
+}
+
+.project-stage-card.is-active-stage {
+  border-color: rgba(255, 107, 44, 0.4);
+  background: linear-gradient(180deg, rgba(255, 244, 232, 0.94), rgba(255, 250, 242, 0.94));
+}
+
+.stage-pack-summary {
+  margin: 18px 0 0;
+  color: var(--muted);
+  line-height: 1.7;
 }
 
 .form-grid {

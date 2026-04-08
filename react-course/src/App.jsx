@@ -14,13 +14,15 @@ import DemoLabPanel from "./components/DemoLabPanel";
 import StartHerePanel from "./components/StartHerePanel";
 import DocsHomePanel from "./components/DocsHomePanel";
 import ProductHomePage from "./components/ProductHomePage";
+import ProjectMainlinePage from "./components/ProjectMainlinePage";
+import StageLearningPackPage from "./components/StageLearningPackPage";
 import PathDashboard from "./components/PathDashboard";
 import CapabilityMap from "./components/CapabilityMap";
 import ProjectJourneyPanel from "./components/ProjectJourneyPanel";
 import useLocalStorage from "./hooks/useLocalStorage";
 import { resolvePublicPath } from "./utils/path";
 import { flagshipProject, projectStages } from "./data/productData.mjs";
-import { getCurrentStage, getTodayTask } from "./utils/product";
+import { getCurrentStage, getTodayTask, getVisibleStageLessons } from "./utils/product";
 import {
   formatDateTime,
   getCapabilityCoverage,
@@ -81,6 +83,10 @@ export default function App() {
   const [selectedPathId, setSelectedPathId] = useLocalStorage(
     "ai-course-selected-path-v1",
     learningPaths[0].id,
+  );
+  const [selectedStageId, setSelectedStageId] = useLocalStorage(
+    "ai-product-selected-stage-v1",
+    projectStages[0].id,
   );
   const [progressState, setProgressState] = useLocalStorage("ai-course-progress-v1", defaultProgress);
   const [homeworkSubmissions, setHomeworkSubmissions] = useLocalStorage(
@@ -149,6 +155,46 @@ export default function App() {
     [completedStageIds],
   );
   const todayTask = useMemo(() => getTodayTask({ stage: currentStage }), [currentStage]);
+  const selectedStage = useMemo(
+    () => projectStages.find((stage) => stage.id === selectedStageId) || currentStage,
+    [currentStage, selectedStageId],
+  );
+  const flatLessons = useMemo(
+    () =>
+      weeks.flatMap((week) =>
+        week.lessons.map((lesson) => ({
+          ...lesson,
+          weekId: week.id,
+        })),
+      ),
+    [],
+  );
+  const stageLessonIds = useMemo(
+    () => getVisibleStageLessons({ stage: selectedStage }),
+    [selectedStage],
+  );
+  const stageLessons = useMemo(
+    () =>
+      stageLessonIds
+        .map((lessonId) => flatLessons.find((lesson) => lesson.id === lessonId))
+        .filter(Boolean),
+    [flatLessons, stageLessonIds],
+  );
+  const defaultStageLessonId = stageLessons[0]?.id || selectedLesson.id;
+  const activeStageLessonId = stageLessonIds.includes(selectedLesson.id)
+    ? selectedLesson.id
+    : defaultStageLessonId;
+  const stageWeek = useMemo(
+    () => weeks.find((week) => week.lessons.some((lesson) => lesson.id === activeStageLessonId)) || selectedWeek,
+    [activeStageLessonId, selectedWeek],
+  );
+  const stageLesson =
+    stageWeek.lessons.find((lesson) => lesson.id === activeStageLessonId) || stageWeek.lessons[0];
+  const stageWeekProgress = useMemo(
+    () => getWeekCompletion(stageWeek, completedLessonIds),
+    [completedLessonIds, stageWeek],
+  );
+  const stageWeekDemo = demoRegistry[stageWeek.id];
 
   useEffect(() => {
     let cancelled = false;
@@ -248,6 +294,32 @@ export default function App() {
         lastVisitedAt: new Date().toISOString(),
       };
     });
+  }
+
+  function handleOpenStagePack(stageId = currentStage.id) {
+    const nextStage = projectStages.find((stage) => stage.id === stageId) || currentStage;
+    const nextLessonId = getVisibleStageLessons({ stage: nextStage })[0];
+    const nextWeek = weeks.find((week) => week.lessons.some((lesson) => lesson.id === nextLessonId));
+
+    setSelectedStageId(nextStage.id);
+    setProgressState((previous) => ({
+      ...previous,
+      selectedWeekId: nextWeek?.id || previous.selectedWeekId,
+      selectedLessonId: nextLessonId || previous.selectedLessonId,
+      lastVisitedAt: new Date().toISOString(),
+    }));
+    setActiveView("stage");
+  }
+
+  function handleOpenStageLesson(lessonId) {
+    const nextWeek = weeks.find((week) => week.lessons.some((lesson) => lesson.id === lessonId));
+
+    setProgressState((previous) => ({
+      ...previous,
+      selectedWeekId: nextWeek?.id || previous.selectedWeekId,
+      selectedLessonId: lessonId,
+      lastVisitedAt: new Date().toISOString(),
+    }));
   }
 
   function handleSaveHomework(nextSubmission) {
@@ -450,18 +522,37 @@ export default function App() {
 
   function renderProjectView() {
     return (
+      <ProjectMainlinePage
+        flagshipProject={flagshipProject}
+        projectStages={projectStages}
+        currentStageId={currentStage.id}
+        onOpenStagePack={handleOpenStagePack}
+      />
+    );
+  }
+
+  function renderStageView() {
+    return (
       <>
-        <ProjectJourneyPanel projectJourney={projectJourney} />
-        <section className="card" id="project-stage-preview">
-          <span className="eyebrow">Stage</span>
-          <h3>当前项目阶段</h3>
-          <p>{currentStage.summary}</p>
-          <div className="action-row">
-            <button className="primary-button" onClick={() => setActiveView("stage")}>
-              进入阶段学习包
-            </button>
-          </div>
-        </section>
+        <StageLearningPackPage
+          stage={selectedStage}
+          requiredLessons={stageLessons}
+          selectedLessonId={stageLesson.id}
+          onOpenLesson={handleOpenStageLesson}
+        />
+
+        <LessonPanel
+          week={stageWeek}
+          lesson={stageLesson}
+          selectedLessonId={stageLesson.id}
+          onSelectLesson={handleLessonSelect}
+          isLessonCompleted={isLessonCompleted}
+          onToggleLessonComplete={handleToggleLessonComplete}
+          weekProgress={stageWeekProgress}
+        />
+
+        {stageWeekDemo ? <DemoLabPanel week={stageWeek} demo={stageWeekDemo} /> : null}
+        <CapabilityMap capabilityMap={capabilityCoverage} />
       </>
     );
   }
@@ -562,7 +653,7 @@ export default function App() {
           </nav>
         </div>
 
-        {activeView === "stage" || activeView === "lab" || activeView === "hub" ? (
+        {activeView === "lab" || activeView === "hub" ? (
           <div className="card sidebar-card">
             <WeekList
               title="课程章节"
@@ -587,7 +678,7 @@ export default function App() {
       <main className="main">
         {activeView === "home" ? renderHomeView() : null}
         {activeView === "project" ? renderProjectView() : null}
-        {activeView === "stage" ? renderCourseView() : null}
+        {activeView === "stage" ? renderStageView() : null}
         {activeView === "lab" ? renderLabView() : null}
         {activeView === "career" ? renderCareerView() : null}
         {activeView === "hub" ? renderHomeworkView() : null}
