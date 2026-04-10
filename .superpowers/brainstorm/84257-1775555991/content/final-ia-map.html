@@ -1,0 +1,96 @@
+<h2>整合版 C 的页面结构</h2>
+<p class="subtitle">项目主线做前台，课程体系做中台，冲刺闭环做执行层。下面是建议的一整套学生端页面架构。</p>
+
+<div class="options">
+  <div class="option" data-choice="home" onclick="toggleSelect(this)">
+    <div class="letter">1</div>
+    <div class="content">
+      <h3>首页</h3>
+      <p>先看“今天先做什么”，再看当前项目、阶段学习包、下一步任务、最近进度、岗位覆盖。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="project" onclick="toggleSelect(this)">
+    <div class="letter">2</div>
+    <div class="content">
+      <h3>项目主线页</h3>
+      <p>展示旗舰项目地图，把 AI 学习拆成 6-8 个可交付阶段，每一阶段都有目标、产出、验收标准。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="stage" onclick="toggleSelect(this)">
+    <div class="letter">3</div>
+    <div class="content">
+      <h3>阶段学习包页</h3>
+      <p>该阶段必修课、选修课、实验、作业、常见问题、阶段成果、简历表达全部放在同一页。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="lesson" onclick="toggleSelect(this)">
+    <div class="letter">4</div>
+    <div class="content">
+      <h3>课时详情页</h3>
+      <p>保留文档阅读能力，但课时页要更深：为什么学、通俗讲解、系统原理、架构图、误区、案例、练习。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="lab" onclick="toggleSelect(this)">
+    <div class="letter">5</div>
+    <div class="content">
+      <h3>实验室页</h3>
+      <p>不是简单 Demo，而是分步骤实验、预期输出、错误排查、扩展挑战、结果记录。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="career" onclick="toggleSelect(this)">
+    <div class="letter">6</div>
+    <div class="content">
+      <h3>求职地图页</h3>
+      <p>每学完一个阶段，都能看到覆盖了哪些 JD 关键词、岗位能力、面试表达、可写项目成果。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="center" onclick="toggleSelect(this)">
+    <div class="letter">7</div>
+    <div class="content">
+      <h3>学习中枢页</h3>
+      <p>管理我的进度、收藏、任务、作业、项目成果、待补知识点和下一步推荐。</p>
+    </div>
+  </div>
+  <div class="option" data-choice="library" onclick="toggleSelect(this)">
+    <div class="letter">8</div>
+    <div class="content">
+      <h3>知识图谱 / 文档库</h3>
+      <p>作为辅助检索入口，方便开发者查 RAG、Agent、Eval、Guardrails、部署等知识，不抢首页主线。</p>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:24px;">
+  <div class="mockup-header">页面关系图</div>
+  <div class="mockup-body">
+    <div class="mock-nav">首页 -> 项目主线 -> 阶段学习包 -> 课时 / 实验 / 作业 -> 阶段成果 -> 求职地图</div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:14px;">
+      <div class="mock-content">
+        首页
+        <br><br>今天先做什么
+        <br>当前项目
+        <br>阶段进度
+        <br>下一步推荐
+      </div>
+      <div class="mock-content">
+        阶段学习包
+        <br><br>必修课
+        <br>实验
+        <br>作业
+        <br>验收标准
+      </div>
+      <div class="mock-content">
+        学习结果
+        <br><br>项目成果
+        <br>岗位覆盖
+        <br>面试表达
+        <br>简历素材
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>推荐结论</h3>
+  <p class="subtitle">我建议产品真正上线时，一级导航只保留 5 个：项目闯关、阶段学习包、实验室、求职地图、学习中枢。知识图谱和文档库放次级入口，避免学生首页就被内容淹没。</p>
+</div>

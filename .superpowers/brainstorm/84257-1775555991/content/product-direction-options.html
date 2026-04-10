@@ -1,0 +1,149 @@
+<h2>学生端正式产品方向</h2>
+<p class="subtitle">定位已固定为“项目闯关主线，先学会再就业”。下面 3 个方向的区别在于：项目、内容、就业闭环谁站在最前面。</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">A. 项目训练营型</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Logo | 项目地图 | 今日任务 | 面试冲刺</div>
+          <div style="display:flex; gap:12px; margin-top:12px;">
+            <div class="mock-sidebar" style="width:34%;">项目阶段
+              <br>阶段 1 最小调用
+              <br>阶段 2 Prompt 工具
+              <br>阶段 3 RAG 助手
+              <br>阶段 4 Agent 应用
+            </div>
+            <div class="mock-content">
+              当前项目：RAG 助手
+              <br><br>今日交付：
+              <br>1. 跑通检索
+              <br>2. 输出引用
+              <br>3. 通过验收项
+              <br><br>底部才出现理论课入口
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. 项目训练营型</h3>
+      <p>最像训练营产品。学生先看到项目目标、阶段成果、今天交付什么，再进入内容。</p>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>最强行动感，最容易持续学下去</li>
+            <li>就业感和作品集感最强</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>风险</h4>
+          <ul>
+            <li>理论内容容易被埋住</li>
+            <li>零基础学生可能“做了但没真懂”</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">B. 项目主线 + 深度内容 + 就业闭环</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Logo | 项目闯关 | 课程图谱 | 实验室 | 求职地图</div>
+          <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:12px; margin-top:12px;">
+            <div class="mock-content">
+              旗舰项目：AI 知识助手
+              <br><br>阶段 2 / 6：做可引用 RAG
+              <br>今日目标：完成检索 + 回答引用
+              <br><br>下方：本阶段必学知识 / 实验 / 作业 / 面试表达
+            </div>
+            <div class="mock-sidebar">
+              本阶段学习包
+              <br>必修课 3 节
+              <br>动手实验 2 个
+              <br>作业 1 个
+              <br>JD 能力覆盖
+              <br>简历可写成果
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. 项目主线 + 深度内容 + 就业闭环</h3>
+      <p>首页和学习主线由项目驱动，但每个项目阶段都展开详细课程正文、实验、作业、能力覆盖和求职表达。</p>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>兼顾小白真正学会和后续就业输出</li>
+            <li>既像正式产品，也不会沦为浅层训练营</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>风险</h4>
+          <ul>
+            <li>设计和内容组织最复杂</li>
+            <li>需要更强的信息架构</li>
+          </ul>
+        </div>
+      </div>
+      <p><strong>推荐：</strong>最符合你现在给出的定位。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">C. 文档学院型</div>
+        <div class="mockup-body">
+          <div class="mock-nav">Logo | 开始学习 | 学习路径 | 全部课程 | 在线讲义</div>
+          <div style="display:flex; gap:12px; margin-top:12px;">
+            <div class="mock-sidebar" style="width:30%;">课程大纲
+              <br>第 1 周
+              <br>第 2 周
+              <br>第 3 周
+              <br>...</div>
+            <div class="mock-content">
+              当前课时详细正文
+              <br><br>为什么学
+              <br>通俗讲解
+              <br>工程讲解
+              <br>实验与作业
+              <br><br>项目放在后面汇总
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. 文档学院型</h3>
+      <p>最像系统课程和在线文档库，内容最稳、最细，但项目驱动感没有前两种强。</p>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>内容阅读体验最好</li>
+            <li>适合大规模扩展课时与章节</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>风险</h4>
+          <ul>
+            <li>更像课程站，产品感弱一些</li>
+            <li>学生可能知道很多，但推进感不足</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <p class="subtitle">建议你重点看 B：它的首页用项目驱动，但每一阶段都会展开详细内容、实验、作业、验收标准、岗位覆盖和面试表达，更适合做成一个真正面向学生的成体系产品。</p>
+</div>
