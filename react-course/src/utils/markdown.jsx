@@ -55,7 +55,8 @@ function flushList(listType, listItems, elements, keyRef) {
   listItems.length = 0;
 }
 
-export function renderMarkdown(markdown) {
+export function renderMarkdown(markdown, options = {}) {
+  const { getHeadingId = null } = options;
   const lines = markdown.split("\n");
   const elements = [];
   const paragraphLines = [];
@@ -65,6 +66,7 @@ export function renderMarkdown(markdown) {
   let inCodeBlock = false;
   let codeBlockLines = [];
   let codeLanguage = "";
+  const headingIndex = { 1: 0, 2: 0, 3: 0 };
 
   for (const line of lines) {
     if (line.startsWith("```")) {
@@ -84,7 +86,7 @@ export function renderMarkdown(markdown) {
       } else {
         inCodeBlock = true;
         codeLanguage = line.replace("```", "").trim();
-        codeBlockLines = codeLanguage ? [`// ${codeLanguage}`] : [];
+        codeBlockLines = [];
       }
       continue;
     }
@@ -115,8 +117,13 @@ export function renderMarkdown(markdown) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
+      const headingText = trimmed.slice(2).trim();
+      const currentIndex = headingIndex[1]++;
+      const headingId = getHeadingId ? getHeadingId(headingText, 1, currentIndex) : null;
       elements.push(
-        <h1 key={`h1-${keyRef.current++}`}>{renderInline(trimmed.slice(2), `h1-${keyRef.current}`)}</h1>,
+        <h1 key={`h1-${keyRef.current++}`} id={headingId || undefined}>
+          {renderInline(headingText, `h1-${keyRef.current}`)}
+        </h1>,
       );
       continue;
     }
@@ -125,8 +132,13 @@ export function renderMarkdown(markdown) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
+      const headingText = trimmed.slice(3).trim();
+      const currentIndex = headingIndex[2]++;
+      const headingId = getHeadingId ? getHeadingId(headingText, 2, currentIndex) : null;
       elements.push(
-        <h2 key={`h2-${keyRef.current++}`}>{renderInline(trimmed.slice(3), `h2-${keyRef.current}`)}</h2>,
+        <h2 key={`h2-${keyRef.current++}`} id={headingId || undefined}>
+          {renderInline(headingText, `h2-${keyRef.current}`)}
+        </h2>,
       );
       continue;
     }
@@ -135,8 +147,13 @@ export function renderMarkdown(markdown) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
+      const headingText = trimmed.slice(4).trim();
+      const currentIndex = headingIndex[3]++;
+      const headingId = getHeadingId ? getHeadingId(headingText, 3, currentIndex) : null;
       elements.push(
-        <h3 key={`h3-${keyRef.current++}`}>{renderInline(trimmed.slice(4), `h3-${keyRef.current}`)}</h3>,
+        <h3 key={`h3-${keyRef.current++}`} id={headingId || undefined}>
+          {renderInline(headingText, `h3-${keyRef.current}`)}
+        </h3>,
       );
       continue;
     }

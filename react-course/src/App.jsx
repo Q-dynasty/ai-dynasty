@@ -18,6 +18,7 @@ import CapabilityMap from "./components/CapabilityMap";
 import ProjectJourneyPanel from "./components/ProjectJourneyPanel";
 import useLocalStorage from "./hooks/useLocalStorage";
 import { resolvePublicPath } from "./utils/path";
+import { extractLessonHeadings } from "./utils/lessonDoc.js";
 import {
   formatDateTime,
   getCapabilityCoverage,
@@ -82,6 +83,9 @@ export default function App() {
   const [handbookError, setHandbookError] = useState("");
   const [answerMarkdown, setAnswerMarkdown] = useState("");
   const [answerLoading, setAnswerLoading] = useState(false);
+  const [lessonMarkdown, setLessonMarkdown] = useState("");
+  const [lessonMarkdownLoading, setLessonMarkdownLoading] = useState(false);
+  const [lessonMarkdownError, setLessonMarkdownError] = useState("");
   const completedLessonIds = progressState.completedLessonIds || [];
 
   const selectedWeek = useMemo(
@@ -94,6 +98,11 @@ export default function App() {
       selectedWeek.lessons.find((item) => item.id === progressState.selectedLessonId) ||
       selectedWeek.lessons[0],
     [progressState.selectedLessonId, selectedWeek],
+  );
+
+  const lessonDocToc = useMemo(
+    () => extractLessonHeadings(lessonMarkdown),
+    [lessonMarkdown],
   );
 
   const overallProgress = useMemo(
@@ -198,6 +207,51 @@ export default function App() {
       cancelled = true;
     };
   }, [selectedWeek.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const docPath = selectedLesson.lessonDocPath;
+
+    if (!docPath) {
+      setLessonMarkdown("");
+      setLessonMarkdownLoading(false);
+      setLessonMarkdownError("");
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLessonMarkdown("");
+    setLessonMarkdownLoading(true);
+    setLessonMarkdownError("");
+
+    fetch(resolvePublicPath(docPath))
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error("讲义加载失败");
+        }
+        return response.text();
+      })
+      .then((text) => {
+        if (!cancelled) {
+          setLessonMarkdown(text);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setLessonMarkdownError(error.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLessonMarkdownLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedLesson.lessonDocPath]);
 
   function handleWeekChange(weekId) {
     const week = weeks.find((item) => item.id === weekId) || weeks[0];
@@ -381,6 +435,10 @@ export default function App() {
           isLessonCompleted={isLessonCompleted}
           onToggleLessonComplete={handleToggleLessonComplete}
           weekProgress={currentWeekProgress}
+          lessonMarkdown={lessonMarkdown}
+          lessonMarkdownLoading={lessonMarkdownLoading}
+          lessonMarkdownError={lessonMarkdownError}
+          lessonDocToc={lessonDocToc}
         />
 
         {selectedWeekDemo ? <DemoLabPanel week={selectedWeek} demo={selectedWeekDemo} /> : null}

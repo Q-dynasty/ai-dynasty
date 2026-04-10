@@ -45,6 +45,16 @@ const baseWeeks = [
         demo: "对比搜索和模型回答。",
         homework: "写一页《我理解的大模型》。",
         result: "知道模型擅长什么、不擅长什么。",
+        readingTime: "25-40 分钟",
+        heroLabel: "Lesson 01",
+        heroSummary: "从错误直觉切入，建立 AI 开发的第一层系统认知。",
+        audience: "适合有前后端基础、刚进入 AI 开发的工程师",
+        lessonDocPath: "lessons/week-01/lesson-01.md",
+        docHighlights: [
+          "重新校准“搜索引擎”错觉，理解大模型是生成系统",
+          "拆解概率生成的核心机制与传统计算的不同",
+          "用最小调用脚本跑通第一条感官链路后再加工程约束",
+        ],
       },
       {
         id: "w1l2",

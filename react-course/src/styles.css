@@ -307,6 +307,84 @@ select {
   padding: 28px;
 }
 
+.lesson-detail-doc {
+  padding: 20px;
+  background:
+    radial-gradient(circle at top right, rgba(255, 183, 71, 0.2), transparent 24%),
+    linear-gradient(180deg, rgba(255, 252, 247, 0.98), rgba(252, 245, 236, 0.96));
+}
+
+.lesson-doc-shell,
+.lesson-doc-content {
+  display: grid;
+  gap: 18px;
+}
+
+.lesson-doc-cover-bar,
+.lesson-doc-reading-note {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.lesson-doc-cover-tags,
+.lesson-doc-cover-actions {
+  margin: 0;
+}
+
+.lesson-doc-hero {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+  border: 1px solid rgba(255, 107, 44, 0.14);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at top left, rgba(255, 107, 44, 0.16), transparent 26%),
+    linear-gradient(145deg, rgba(255, 247, 237, 0.96), rgba(255, 255, 255, 0.84));
+}
+
+.lesson-doc-hero-copy {
+  display: grid;
+  gap: 10px;
+}
+
+.lesson-doc-title {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.lesson-doc-hero-copy .muted-text,
+.lesson-doc-reading-note .muted-text {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.lesson-doc-hero-tags {
+  margin: 0;
+}
+
+.lesson-doc-highlights {
+  display: grid;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.lesson-doc-highlight-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.lesson-doc-prose {
+  max-width: 760px;
+}
+
+.lesson-doc-prose .markdown-body {
+  font-size: 1.02rem;
+}
+
 .lesson-header {
   display: flex;
   justify-content: space-between;
@@ -654,6 +732,10 @@ select {
   .handbook-head,
   .code-head-row {
     flex-direction: column;
+  }
+
+  .lesson-doc-hero {
+    padding: 22px;
   }
 
   .form-grid {
