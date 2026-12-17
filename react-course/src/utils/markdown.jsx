@@ -1,7 +1,9 @@
 import React from "react";
 
 function renderInline(text, keyPrefix) {
-  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g).filter(Boolean);
+  const parts = text
+    .split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^\s)]+\))/g)
+    .filter(Boolean);
 
   return parts.map((part, index) => {
     if (part.startsWith("`") && part.endsWith("`")) {
@@ -13,10 +15,31 @@ function renderInline(text, keyPrefix) {
     }
 
     if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={`${keyPrefix}-strong-${index}`}>{part.slice(2, -2)}</strong>;
+      return (
+        <strong key={`${keyPrefix}-strong-${index}`}>
+          {part.slice(2, -2)}
+        </strong>
+      );
     }
 
-    return <React.Fragment key={`${keyPrefix}-text-${index}`}>{part}</React.Fragment>;
+    const link = part.match(/^\[([^\]]+)\]\(([^\s)]+)\)$/);
+    if (link && /^(https?:\/\/|\/(?!\/)|\.{1,2}\/|#)/i.test(link[2])) {
+      const external = /^https?:/i.test(link[2]);
+      return (
+        <a
+          key={`${keyPrefix}-link-${index}`}
+          href={link[2]}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noreferrer" : undefined}
+        >
+          {link[1]}
+        </a>
+      );
+    }
+
+    return (
+      <React.Fragment key={`${keyPrefix}-text-${index}`}>{part}</React.Fragment>
+    );
   });
 }
 
@@ -32,7 +55,9 @@ function flushParagraph(paragraphLines, elements, keyRef) {
   }
 
   elements.push(
-    <p key={`paragraph-${keyRef.current++}`}>{renderInline(text, `paragraph-${keyRef.current}`)}</p>,
+    <p key={`paragraph-${keyRef.current++}`}>
+      {renderInline(text, `paragraph-${keyRef.current}`)}
+    </p>,
   );
   paragraphLines.length = 0;
 }
@@ -55,8 +80,7 @@ function flushList(listType, listItems, elements, keyRef) {
   listItems.length = 0;
 }
 
-export function renderMarkdown(markdown, options = {}) {
-  const { getHeadingId = null } = options;
+export function renderMarkdown(markdown) {
   const lines = markdown.split("\n");
   const elements = [];
   const paragraphLines = [];
@@ -65,8 +89,6 @@ export function renderMarkdown(markdown, options = {}) {
   let listType = null;
   let inCodeBlock = false;
   let codeBlockLines = [];
-  let codeLanguage = "";
-  const headingIndex = { 1: 0, 2: 0, 3: 0 };
 
   for (const line of lines) {
     if (line.startsWith("```")) {
@@ -82,10 +104,8 @@ export function renderMarkdown(markdown, options = {}) {
         );
         inCodeBlock = false;
         codeBlockLines = [];
-        codeLanguage = "";
       } else {
         inCodeBlock = true;
-        codeLanguage = line.replace("```", "").trim();
         codeBlockLines = [];
       }
       continue;
@@ -109,7 +129,9 @@ export function renderMarkdown(markdown, options = {}) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
-      elements.push(<hr key={`hr-${keyRef.current++}`} className="markdown-divider" />);
+      elements.push(
+        <hr key={`hr-${keyRef.current++}`} className="markdown-divider" />,
+      );
       continue;
     }
 
@@ -117,12 +139,9 @@ export function renderMarkdown(markdown, options = {}) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
-      const headingText = trimmed.slice(2).trim();
-      const currentIndex = headingIndex[1]++;
-      const headingId = getHeadingId ? getHeadingId(headingText, 1, currentIndex) : null;
       elements.push(
-        <h1 key={`h1-${keyRef.current++}`} id={headingId || undefined}>
-          {renderInline(headingText, `h1-${keyRef.current}`)}
+        <h1 key={`h1-${keyRef.current++}`}>
+          {renderInline(trimmed.slice(2), `h1-${keyRef.current}`)}
         </h1>,
       );
       continue;
@@ -132,12 +151,9 @@ export function renderMarkdown(markdown, options = {}) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
-      const headingText = trimmed.slice(3).trim();
-      const currentIndex = headingIndex[2]++;
-      const headingId = getHeadingId ? getHeadingId(headingText, 2, currentIndex) : null;
       elements.push(
-        <h2 key={`h2-${keyRef.current++}`} id={headingId || undefined}>
-          {renderInline(headingText, `h2-${keyRef.current}`)}
+        <h2 key={`h2-${keyRef.current++}`}>
+          {renderInline(trimmed.slice(3), `h2-${keyRef.current}`)}
         </h2>,
       );
       continue;
@@ -147,12 +163,9 @@ export function renderMarkdown(markdown, options = {}) {
       flushParagraph(paragraphLines, elements, keyRef);
       flushList(listType, listItems, elements, keyRef);
       listType = null;
-      const headingText = trimmed.slice(4).trim();
-      const currentIndex = headingIndex[3]++;
-      const headingId = getHeadingId ? getHeadingId(headingText, 3, currentIndex) : null;
       elements.push(
-        <h3 key={`h3-${keyRef.current++}`} id={headingId || undefined}>
-          {renderInline(headingText, `h3-${keyRef.current}`)}
+        <h3 key={`h3-${keyRef.current++}`}>
+          {renderInline(trimmed.slice(4), `h3-${keyRef.current}`)}
         </h3>,
       );
       continue;
@@ -163,7 +176,10 @@ export function renderMarkdown(markdown, options = {}) {
       flushList(listType, listItems, elements, keyRef);
       listType = null;
       elements.push(
-        <blockquote key={`quote-${keyRef.current++}`} className="markdown-quote">
+        <blockquote
+          key={`quote-${keyRef.current++}`}
+          className="markdown-quote"
+        >
           {renderInline(trimmed.slice(2), `quote-${keyRef.current}`)}
         </blockquote>,
       );
@@ -193,6 +209,13 @@ export function renderMarkdown(markdown, options = {}) {
     paragraphLines.push(trimmed);
   }
 
+  if (inCodeBlock) {
+    elements.push(
+      <pre key={`code-${keyRef.current++}`} className="markdown-code-block">
+        <code>{codeBlockLines.join("\n")}</code>
+      </pre>,
+    );
+  }
   flushParagraph(paragraphLines, elements, keyRef);
   flushList(listType, listItems, elements, keyRef);
 

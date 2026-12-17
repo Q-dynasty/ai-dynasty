@@ -1,10 +1,16 @@
+import { inspectPrompt, meetingPrompt } from "../utils/promptTemplate.mjs";
+import { inspectPlan } from "../utils/planValidation.mjs";
+
 function keywordScore(text, input, keywordBoostMap = {}) {
   const normalizedText = text.toLowerCase();
   const normalizedInput = input.toLowerCase();
   let score = 0.2;
 
   Object.entries(keywordBoostMap).forEach(([keyword, boost]) => {
-    if (normalizedInput.includes(keyword.toLowerCase()) && normalizedText.includes(keyword.toLowerCase())) {
+    if (
+      normalizedInput.includes(keyword.toLowerCase()) &&
+      normalizedText.includes(keyword.toLowerCase())
+    ) {
       score += boost;
     }
   });
@@ -21,6 +27,7 @@ const semanticDocs = [
 const baseDemoRegistry = {
   "week-1": {
     title: "最小模型调用 Demo",
+    setupGuide: "/examples/week-01/README.md",
     description: "输入一句问题，体验最小模型调用链路会返回什么结构。",
     inputLabel: "输入问题",
     defaultInput: "请用 3 句话解释什么是大语言模型",
@@ -41,41 +48,75 @@ const baseDemoRegistry = {
     },
   },
   "week-2": {
-    title: "Prompt 模板改写 Demo",
-    description: "把一句模糊需求改写成可执行 Prompt。",
-    inputLabel: "原始需求",
+    title: "把模糊需求写成可验收的提示词",
+    description: "从一句会议纪要需求开始，补全任务说明，再检查四个字段。",
+    mode: "validation",
+    runLabel: "检查提示词",
+    validationNotice: "浏览器离线检查角色、目标、约束、格式。通过后请用同一组样本比较两版提示词的实际结果。",
+    validMessage: "四个字段已填好。用运行结果里的提示词和原句做样本对照。",
+    inputLabel: "待检查的提示词",
     defaultInput: "帮我总结会议纪要，并提炼待办事项",
-    placeholder: "例如：帮我写周报",
+    placeholder: "每行填写一个字段，例如：角色：会议纪要整理员",
+    samples: [
+      { label: "模糊需求", input: "帮我总结会议纪要，并提炼待办事项" },
+      { label: "缺少格式", input: meetingPrompt.split("\n").slice(0, 3).join("\n") },
+      { label: "完整参考", input: meetingPrompt },
+    ],
+    steps: [
+      "检查原句，观察提示指出哪些字段缺失。",
+      "选“缺少格式”，补一行格式，明确每条待办要交付哪些字段。",
+      "检查通过后，用运行指南中的三段会议记录，对照两版提示词输出的遗漏与编造。",
+    ],
+    setupGuide: "/examples/week-02/README.md",
     exampleFiles: {
       js: "/examples/week-02/prompt-template.mjs",
       py: "/examples/week-02/prompt-template.py",
     },
+    supportFiles: [{ label: "Node 提示词检查模块（必需）", path: "/examples/week-02/prompt-template-lib.mjs" }],
     run({ input }) {
-      return [
-        "角色：你是一名资深技术导师。",
-        "目标：把用户需求改写成一个适合交给大模型执行的 Prompt。",
-        "约束：输出必须分为角色、目标、约束、输出格式 4 个部分。",
-        `用户原始需求：${input}`,
-      ].join("\n");
+      return inspectPrompt(input);
+    },
+    formatResult(result) {
+      return result.valid ? result.prompt : result.errors.join("\n");
     },
   },
   "week-3": {
-    title: "结构化输出校验 Demo",
-    description: "体验模型输出 JSON 后如何校验字段与类型。",
-    inputLabel: "项目主题",
-    defaultInput: "企业知识助手",
-    placeholder: "例如：研发 Copilot",
+    title: "结构化输出校验实验",
+    description: "亲手破坏并修复 JSON，区分语法错误、字段错误和业务事实检查。",
+    mode: "validation",
+    inputLabel: "待校验的 JSON",
+    defaultInput:
+      '{"title":"企业知识助手","priority":"high","tasks":["接入模型","实现检索问答"]}',
+    placeholder: "输入包含 title、priority、tasks 的 JSON 对象",
+    samples: [
+      { label: "语法错误", input: '{"title":"知识助手",}' },
+      {
+        label: "字段错误",
+        input: '{"title":"","priority":"urgent","tasks":["检索",42]}',
+      },
+      {
+        label: "合法示例",
+        input:
+          '{"title":"企业知识助手","priority":"high","tasks":["接入模型","实现检索问答"]}',
+      },
+    ],
+    steps: [
+      "先运行合法示例，观察字段通过的提示。",
+      "选择语法错误和字段错误，运行校验并找到错误位置。",
+      "根据提示修改输入，再运行直到通过；解释为什么通过不代表事实正确。",
+    ],
     exampleFiles: {
       js: "/examples/week-03/structured-output.mjs",
       py: "/examples/week-03/structured-output.py",
     },
+    supportFiles: [
+      {
+        label: "Node 校验模块（必需）",
+        path: "/examples/week-03/plan-validation.mjs",
+      },
+    ],
     run({ input }) {
-      return {
-        title: input,
-        priority: "high",
-        tasks: ["接入模型", "做文档切块", "实现检索问答"],
-        validation: "通过：title/priority/tasks 均合法",
-      };
+      return inspectPlan(input);
     },
   },
   "week-4": {
@@ -193,7 +234,11 @@ const baseDemoRegistry = {
       return {
         goal: input,
         steps: ["先检索资料", "整理优化建议", "输出最终结果"],
-        observations: ["找到 5 条资料", "已形成 3 条优化建议", "最终结果已输出"],
+        observations: [
+          "找到 5 条资料",
+          "已形成 3 条优化建议",
+          "最终结果已输出",
+        ],
         done: true,
       };
     },
@@ -209,14 +254,18 @@ const baseDemoRegistry = {
       py: "/examples/week-09/router-memory.py",
     },
     run({ input }) {
-      const model = input.length > 25 || input.includes("方案")
-        ? "high_reasoning_model"
-        : "fast_low_cost_model";
+      const model =
+        input.length > 25 || input.includes("方案")
+          ? "high_reasoning_model"
+          : "fast_low_cost_model";
 
       return {
         selectedModel: model,
         memorySummary: "讨论了引用；讨论了工具调用；讨论了评测",
-        reason: model === "high_reasoning_model" ? "任务复杂度较高" : "任务简单且可快速完成",
+        reason:
+          model === "high_reasoning_model"
+            ? "任务复杂度较高"
+            : "任务简单且可快速完成",
       };
     },
   },
@@ -263,7 +312,12 @@ const baseDemoRegistry = {
     run({ input }) {
       const [toolName = "searchDocs", ...rest] = input.split(" ");
       const payload = rest.join(" ");
-      const riskLevel = toolName === "deleteRecord" ? "high" : toolName === "createTicket" ? "medium" : "low";
+      const riskLevel =
+        toolName === "deleteRecord"
+          ? "high"
+          : toolName === "createTicket"
+            ? "medium"
+            : "low";
 
       return {
         toolName,
@@ -287,9 +341,10 @@ const baseDemoRegistry = {
     },
     run({ input, previousRuns }) {
       const previous = previousRuns.find((item) => item.input === input);
-      const model = input.includes("复杂") || input.includes("方案")
-        ? "high_reasoning_model"
-        : "fast_low_cost_model";
+      const model =
+        input.includes("复杂") || input.includes("方案")
+          ? "high_reasoning_model"
+          : "fast_low_cost_model";
 
       return {
         source: previous ? "cache" : "live",
@@ -303,27 +358,63 @@ const baseDemoRegistry = {
 const demoMetadata = {
   "week-1": {
     estimatedMinutes: 25,
-    prerequisites: ["会打开终端", "知道如何配置 OPENAI_API_KEY", "能看懂最小请求和响应结构"],
-    doneCriteria: ["能跑通第一次模型调用", "能改一个问题重跑", "能解释请求里 system 和 user 的作用"],
-    commonErrors: ["没有配置 OPENAI_API_KEY", "只改模型名，不改请求结构", "看到了输出，但不知道返回结构里每个字段的含义"],
+    prerequisites: [
+      "网页模拟无需安装工具或配置密钥",
+      "下载示例后先按首次运行指南完成离线演练",
+      "知道如何配置 OPENAI_API_KEY",
+    ],
+    doneCriteria: [
+      "能跑通第一次模型调用",
+      "能改一个问题重跑",
+      "能解释请求里 system 和 user 的作用",
+    ],
+    commonErrors: [
+      "没有配置 OPENAI_API_KEY",
+      "只改模型名，不改请求结构",
+      "看到了输出，但不知道返回结构里每个字段的含义",
+    ],
   },
   "week-2": {
     estimatedMinutes: 25,
-    prerequisites: ["理解角色、目标、约束、格式四要素", "知道坏 Prompt 为什么会飘"],
-    doneCriteria: ["能把一句模糊需求改写成结构化 Prompt", "能比较原始需求和改写结果的差别"],
-    commonErrors: ["把 Prompt 写成一句口语话", "没有明确输出格式", "示例太少导致输出不稳定"],
+    prerequisites: [
+      "理解角色、目标、约束、格式四要素",
+      "知道坏 Prompt 为什么会飘",
+    ],
+    doneCriteria: [
+      "能把一句模糊需求改写成结构化 Prompt",
+      "能用同一组会议记录比较遗漏、编造和误判建议的次数",
+    ],
+    commonErrors: [
+      "把 Prompt 写成一句口语话",
+      "没有明确输出格式",
+      "示例太少导致输出不稳定",
+    ],
   },
   "week-3": {
     estimatedMinutes: 30,
     prerequisites: ["知道 JSON 是程序友好格式", "理解字段和类型约束"],
-    doneCriteria: ["能看懂输出结构", "能指出哪个字段负责校验", "能解释为什么结构化输出适合接系统"],
-    commonErrors: ["只看文本结果，不检查字段类型", "字段名不稳定导致后续流程接不上"],
+    doneCriteria: [
+      "能制造并修复一处 JSON 语法错误",
+      "能定位字段缺失和任务项类型错误",
+      "能说明结构通过不代表事实正确",
+    ],
+    commonErrors: [
+      "只看文本结果，不检查字段类型",
+      "字段名不稳定导致后续流程接不上",
+    ],
   },
   "week-4": {
     estimatedMinutes: 30,
     prerequisites: ["理解语义检索不是关键词检索", "知道 topK 是什么"],
-    doneCriteria: ["能看懂排序结果", "能解释为什么高分内容排在前面", "能比较不同问题的召回差异"],
-    commonErrors: ["把相似度当成绝对正确率", "只看第一条结果，不分析 topK 结构"],
+    doneCriteria: [
+      "能看懂排序结果",
+      "能解释为什么高分内容排在前面",
+      "能比较不同问题的召回差异",
+    ],
+    commonErrors: [
+      "把相似度当成绝对正确率",
+      "只看第一条结果，不分析 topK 结构",
+    ],
   },
   "week-5": {
     estimatedMinutes: 35,
@@ -369,72 +460,20 @@ const demoMetadata = {
   },
   "week-12": {
     estimatedMinutes: 35,
-    prerequisites: ["理解模型路由和缓存的价值", "知道上线后成本和延迟是核心问题"],
-    doneCriteria: ["能区分 cache 和 live 命中", "能解释为什么不同任务走不同模型"],
-    commonErrors: ["所有请求都实时调用", "没有缓存或降级策略导致成本和稳定性失控"],
+    prerequisites: [
+      "理解模型路由和缓存的价值",
+      "知道上线后成本和延迟是核心问题",
+    ],
+    doneCriteria: [
+      "能区分 cache 和 live 命中",
+      "能解释为什么不同任务走不同模型",
+    ],
+    commonErrors: [
+      "所有请求都实时调用",
+      "没有缓存或降级策略导致成本和稳定性失控",
+    ],
   },
 };
-
-const formalLabOverrides = {
-  "week-1": {
-    expectedOutput: "返回最小调用请求结构、模型回答，以及你能解释 system / user 角色的差异。",
-    troubleshootingSteps: [
-      "先确认环境变量和依赖是否准备好。",
-      "再检查请求体里是否同时包含 system 和 user 消息。",
-      "最后对照返回结果，确认自己能说清每个字段的意义。",
-    ],
-    evidencePrompt: "截图保留请求参数、返回结果，并补 2 句说明你如何理解这次最小调用闭环。",
-    stretchChallenge: "把默认问题改成你自己的业务问题，再比较回答风格和长度变化。",
-  },
-  "week-5": {
-    expectedOutput: "返回检索片段、最终 Prompt 和带引用回答。",
-    troubleshootingSteps: [
-      "先确认检索片段是否命中问题主题。",
-      "再确认最终 Prompt 是否包含引用说明和拒答约束。",
-      "最后检查回答里是否真的引用了资料来源。",
-    ],
-    evidencePrompt: "截图展示检索结果、最终 Prompt 和回答结果，并说明引用为什么重要。",
-    stretchChallenge: "把 topK 从 2 改成 4，比对回答质量和噪声变化。",
-  },
-  "week-8": {
-    expectedOutput: "展示 Agent 的计划、执行、观察和结束状态。",
-    troubleshootingSteps: [
-      "先检查目标是否足够明确，不要一上来就给模糊任务。",
-      "再检查状态流转是否有停止条件。",
-      "最后确认每一步观察信息是否足够支撑下一步决策。",
-    ],
-    evidencePrompt: "截图保留 Agent 多步状态变化，并说明它为什么在该时刻结束。",
-    stretchChallenge: "给 Agent 增加一个失败分支，观察它如何回退或停止。",
-  },
-  "week-10": {
-    expectedOutput: "输出固定题集的通过/失败结果，并能指出哪一题需要回归修复。",
-    troubleshootingSteps: [
-      "先确认题集没有被临时改动。",
-      "再检查期望关键词和实际回答是否对齐。",
-      "最后判断失败是模型问题、Prompt 问题，还是评测题设计问题。",
-    ],
-    evidencePrompt: "截图展示评测结果，并写出 1 条你会优先修复的失败项。",
-    stretchChallenge: "给现有题集新增一题，验证新版本是否会在该场景退化。",
-  },
-};
-
-function buildFormalLabMetadata(weekId, demo, metadata) {
-  const override = formalLabOverrides[weekId] || {};
-
-  return {
-    expectedOutput:
-      override.expectedOutput || `你应该能看到「${demo.title}」的关键输出，并能解释它为什么证明这一步已经跑通。`,
-    troubleshootingSteps: override.troubleshootingSteps || [
-      `先对照实验主题「${demo.title}」，确认输入没有偏离本周目标。`,
-      `再检查输出是否满足完成标准中的关键项：${metadata.doneCriteria?.[0] || "完成核心结果"}`,
-      `如果结果不对，回到常见报错逐条排查，不要一次改很多地方。`,
-    ],
-    evidencePrompt:
-      override.evidencePrompt || `请保留输入、输出和你的解释截图，作为完成这次实验的证据。`,
-    stretchChallenge:
-      override.stretchChallenge || "把默认输入改成你自己的业务问题，再观察输出结果有什么变化。",
-  };
-}
 
 export const demoRegistry = Object.fromEntries(
   Object.entries(baseDemoRegistry).map(([weekId, demo]) => [
@@ -442,7 +481,6 @@ export const demoRegistry = Object.fromEntries(
     {
       ...demo,
       ...demoMetadata[weekId],
-      ...buildFormalLabMetadata(weekId, demo, demoMetadata[weekId]),
     },
   ]),
 );

@@ -15,7 +15,7 @@ export const courseOverview = [
     summary: "学习上下文工程、工具调用和 Agent 设计。",
   },
   {
-    title: "阶段四：精通落地",
+    title: "阶段四：工程交付",
     period: "第 9-12 周",
     summary: "掌握评测、安全、部署、成本治理和平台化。",
   },
@@ -45,16 +45,6 @@ const baseWeeks = [
         demo: "对比搜索和模型回答。",
         homework: "写一页《我理解的大模型》。",
         result: "知道模型擅长什么、不擅长什么。",
-        readingTime: "25-40 分钟",
-        heroLabel: "Lesson 01",
-        heroSummary: "从错误直觉切入，建立 AI 开发的第一层系统认知。",
-        audience: "适合有前后端基础、刚进入 AI 开发的工程师",
-        lessonDocPath: "lessons/week-01/lesson-01.md",
-        docHighlights: [
-          "重新校准“搜索引擎”错觉，理解大模型是生成系统",
-          "拆解概率生成的核心机制与传统计算的不同",
-          "用最小调用脚本跑通第一条感官链路后再加工程约束",
-        ],
       },
       {
         id: "w1l2",
@@ -761,21 +751,7 @@ function buildLessonExplanations(lesson) {
   return {
     beginner: `${lesson.easy} 先抓住它在解决什么问题，再记住最小使用场景。`,
     engineering: `${lesson.deep} 工程上你要关注输入、输出、失败场景，以及它如何嵌进真实系统。`,
-    interview: `面试里可以先说“${lesson.title} 解决了什么问题”，再讲“我会怎么做”，最后补一句“常见坑是 ${lesson.result}”。`,
-  };
-}
-
-function buildLessonNarratives(week, lesson, weekMeta) {
-  const pitfalls = [
-    `只会复述 ${lesson.title} 的定义，却说不清它为什么会影响 ${week.output}。`,
-    `能跟着演示做出来，但一换成自己的业务场景就不知道该怎么改。`,
-  ];
-
-  return {
-    realCase: `真实项目里，这节课常对应“${lesson.demo}”这一类需求，因为团队不仅要跑通功能，还要能解释为什么这么设计。`,
-    pitfalls,
-    projectApplication: `放到当前项目里，这节课对应把「${lesson.title}」落实到「${week.output}」这项阶段产出上，并补齐 ${weekMeta.jdKeywords.join(" / ")} 这些岗位高频能力。`,
-    interviewAnswer: `面试里我会先说明 ${lesson.title} 解决的核心问题，再讲我是如何把它接进 ${week.title} 的产出链路，最后补一句我会怎么验证结果是否可靠。`,
+    interview: `面试里可以先说“${lesson.title} 解决了什么问题”，再讲“我会怎么做”，最后说明你如何检查失败情况并验证结果。`,
   };
 }
 
@@ -783,14 +759,15 @@ function buildLessonMetadata(week, lesson, index) {
   const weekMeta = weekMetadataMap[week.id];
   const previousLesson = week.lessons[index - 1];
   const nextLesson = week.lessons[index + 1];
-  const lessonNarratives = buildLessonNarratives(week, lesson, weekMeta);
 
   return {
     level: getLessonLevel(week),
     roleCoverage: weekMeta.roleCoverage,
     jdKeywords: weekMeta.jdKeywords,
     skillTags: [week.title, lesson.type, week.stage],
-    prerequisites: previousLesson ? [previousLesson.title] : [`先理解 ${week.title} 的整体目标`],
+    prerequisites: previousLesson
+      ? [previousLesson.title]
+      : [`先理解 ${week.title} 的整体目标`],
     completionCriteria: [
       `你能用自己的话解释「${lesson.title}」为什么重要`,
       `你能完成本课演示：${lesson.demo}`,
@@ -800,10 +777,6 @@ function buildLessonMetadata(week, lesson, index) {
       `只记定义，不知道 ${lesson.title} 在实际项目里什么时候用`,
       `能复述概念，但不能把 ${lesson.title} 和本周产出连接起来`,
     ],
-    realCase: lessonNarratives.realCase,
-    pitfalls: lessonNarratives.pitfalls,
-    projectApplication: lessonNarratives.projectApplication,
-    interviewAnswer: lessonNarratives.interviewAnswer,
     explanations: buildLessonExplanations(lesson),
     prerequisiteRescue: previousLesson
       ? `先回到上一课「${previousLesson.title}」，把它讲通后再回来，你会更容易理解这一课。`

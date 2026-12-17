@@ -1,11 +1,16 @@
 export function flattenLessons(weeks) {
-  return weeks.flatMap((week) => week.lessons.map((lesson) => ({ ...lesson, weekId: week.id })));
+  return weeks.flatMap((week) =>
+    week.lessons.map((lesson) => ({ ...lesson, weekId: week.id })),
+  );
 }
 
 export function getWeekCompletion(week, completedLessonIds) {
-  const completedCount = week.lessons.filter((lesson) => completedLessonIds.includes(lesson.id)).length;
+  const completedCount = week.lessons.filter((lesson) =>
+    completedLessonIds.includes(lesson.id),
+  ).length;
   const totalCount = week.lessons.length;
-  const percent = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+  const percent =
+    totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
 
   return {
     completedCount,
@@ -27,7 +32,10 @@ export function getOverallProgress(weeks, completedLessonIds) {
   return {
     completedCount,
     totalLessons,
-    percent: totalLessons === 0 ? 0 : Math.round((completedCount / totalLessons) * 100),
+    percent:
+      totalLessons === 0
+        ? 0
+        : Math.round((completedCount / totalLessons) * 100),
   };
 }
 
@@ -51,6 +59,8 @@ export function formatDateTime(value) {
     return "未保存";
   }
 
+  if (Number.isNaN(new Date(value).getTime())) return "未保存";
+
   return new Date(value).toLocaleString("zh-CN", {
     year: "numeric",
     month: "2-digit",
@@ -69,41 +79,76 @@ export function getWeekAnswerPath(weekId) {
 export function getPathProgress(path, weeks, completedLessonIds) {
   const pathWeeks = weeks.filter((week) => path.weekIds.includes(week.id));
   const lessons = flattenLessons(pathWeeks);
-  const completedCount = lessons.filter((lesson) => completedLessonIds.includes(lesson.id)).length;
+  const completedCount = lessons.filter((lesson) =>
+    completedLessonIds.includes(lesson.id),
+  ).length;
   const totalCount = lessons.length;
 
   return {
     completedCount,
     totalCount,
-    percent: totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100),
+    percent:
+      totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100),
   };
 }
 
-export function getRecommendedPath(learnerProfiles, learningPaths, learnerProfileId) {
+export function getRecommendedPath(
+  learnerProfiles,
+  learningPaths,
+  learnerProfileId,
+) {
   const fallback = learningPaths[0];
-  const profile = learnerProfiles.find((item) => item.id === learnerProfileId) || learnerProfiles[0];
+  const profile =
+    learnerProfiles.find((item) => item.id === learnerProfileId) ||
+    learnerProfiles[0];
 
-  return learningPaths.find((item) => item.id === profile.recommendedPathId) || fallback;
+  return (
+    learningPaths.find((item) => item.id === profile.recommendedPathId) ||
+    fallback
+  );
 }
 
-export function getRecommendedNextStep({ weeks, selectedWeek, selectedLesson, recommendedPath }) {
-  const pathWeeks = weeks.filter((week) => recommendedPath.weekIds.includes(week.id));
-  const firstWeek = pathWeeks[0] || selectedWeek;
-  const firstLesson = firstWeek.lessons[0] || selectedLesson;
-
+export function getRecommendedNextStep({
+  weeks,
+  selectedWeek,
+  selectedLesson,
+  recommendedPath,
+  completedLessonIds = [],
+}) {
+  const pathWeeks = weeks.filter((week) =>
+    recommendedPath.weekIds.includes(week.id),
+  );
+  const pathLessons = flattenLessons(pathWeeks);
+  const allLessons = flattenLessons(weeks);
+  const lesson =
+    pathLessons.find((item) => !completedLessonIds.includes(item.id)) ||
+    allLessons.find((item) => !completedLessonIds.includes(item.id)) ||
+    allLessons[allLessons.length - 1] ||
+    selectedLesson;
+  const week = weeks.find((item) => item.id === lesson.weekId) || selectedWeek;
+  const finished = allLessons.every((item) =>
+    completedLessonIds.includes(item.id),
+  );
   return {
-    title: firstLesson.title,
-    weekLabel: firstWeek.label,
+    title: finished ? "整理毕业作品与阶段复盘" : lesson.title,
+    weekId: week.id,
+    lessonId: lesson.id,
+    weekLabel: week.label,
+    duration: lesson.duration,
     pathTitle: recommendedPath.title,
-    reason: `先从 ${firstWeek.label} 开始，完成最小闭环后再进入下一条能力主线。`,
-    actionLabel: "开始学习",
+    reason: finished
+      ? "所有课时已读完，接下来用验收清单检查实际作品。"
+      : `沿着「${recommendedPath.title}」继续，先完成一个小任务，再进入下一步。`,
+    actionLabel: finished ? "复习毕业课" : "继续学习",
   };
 }
 
 export function getCapabilityCoverage(capabilityMap, completedLessonIds) {
   return capabilityMap.map((role) => {
     const coveredCount = role.capabilities.filter((capability) =>
-      capability.lessonIds.some((lessonId) => completedLessonIds.includes(lessonId)),
+      capability.lessonIds.some((lessonId) =>
+        completedLessonIds.includes(lessonId),
+      ),
     ).length;
 
     return {

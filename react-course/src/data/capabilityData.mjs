@@ -62,9 +62,6 @@ export const capabilityMap = [
   {
     role: "AI 应用开发工程师",
     summary: "重在把大模型接进真实产品与工作流。",
-    jdFocus: ["Prompt 工程", "结构化输出", "RAG 闭环", "Tool Calling / Agent"],
-    resumeSignals: ["做出可演示 AI 应用", "能描述输入到输出链路", "能解释失败时如何排查"],
-    interviewSignals: ["为什么选这个方案", "如何落地到业务流程", "如何验证结果是否可用"],
     capabilities: [
       { title: "LLM API 接入", lessonIds: ["w1l2", "w1l3"] },
       { title: "Prompt 设计", lessonIds: ["w2l1", "w2l2", "w2l3"] },
@@ -77,9 +74,6 @@ export const capabilityMap = [
   {
     role: "大模型工程师",
     summary: "重在系统效果、稳定性、评测和生产治理。",
-    jdFocus: ["Eval / 回归", "Guardrails", "Observability", "Deployment / Cost"],
-    resumeSignals: ["能设计评测闭环", "能解释治理与上线策略", "能说明成本与延迟权衡"],
-    interviewSignals: ["如何防回归", "如何做风险分级", "如何处理上线稳定性"],
     capabilities: [
       { title: "RAG 优化", lessonIds: ["w6l1", "w6l2", "w6l3"] },
       { title: "模型路由", lessonIds: ["w9l1", "w9l3", "w12l2"] },
@@ -92,9 +86,6 @@ export const capabilityMap = [
   {
     role: "大模型算法工程师",
     summary: "重在更深的模型理解、检索策略和系统效果分析。",
-    jdFocus: ["Embedding / 检索", "Chunking", "效果分析", "评测集设计"],
-    resumeSignals: ["能分析召回与生成问题", "能解释检索策略影响", "能做效果实验与对比"],
-    interviewSignals: ["为什么这样切块", "如何定位效果问题", "如何设计评测维度"],
     capabilities: [
       { title: "Embedding 与语义检索", lessonIds: ["w4l1", "w4l3"] },
       { title: "检索切块策略", lessonIds: ["w4l2", "w5l1", "w6l1"] },

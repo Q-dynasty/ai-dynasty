@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: react-course/.nvmrc
           cache: npm
           cache-dependency-path: react-course/package-lock.json
 
@@ -41,6 +41,8 @@ jobs:
         run: npm test
 
       - name: Build site
+        env:
+          VITE_BASE_PATH: /ai-dynasty/
         run: npm run build
 
       - name: Upload Pages artifact

@@ -8,8 +8,12 @@ export default function HomeworkPanel({
   onSave,
   answerMarkdown,
   answerLoading,
+  answerError,
+  onRetryAnswer,
+  storageError,
 }) {
   const [formState, setFormState] = useState(submission);
+  const [message, setMessage] = useState("");
   const [showAnswer, setShowAnswer] = useState(false);
 
   useEffect(() => {
@@ -17,34 +21,43 @@ export default function HomeworkPanel({
   }, [submission, week.id]);
 
   function updateField(field, value) {
-    setFormState((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
+    const next = { ...formState, [field]: value, status: "draft" };
+    setFormState(next);
+    onSave(next);
+    setMessage("草稿已更新。");
   }
 
   function handleSave(status) {
-    onSave({
-      ...formState,
-      status,
-    });
+    if (
+      status === "submitted" &&
+      (!formState.title.trim() || !formState.summary.trim())
+    ) {
+      setMessage("请填写提交标题和作业总结，再提交作业。");
+      return;
+    }
+    onSave({ ...formState, status });
+    setMessage(
+      status === "submitted" ? "已完成本地提交，可继续编辑。" : "草稿已更新。",
+    );
   }
 
   return (
     <section className="homework-layout">
-      <div className="card homework-card" id="homework-editor">
+      <div className="card homework-card">
         <span className="eyebrow">Homework</span>
         <h3>
           {week.label} · {week.title}
         </h3>
         <p className="muted-text">
-          不只是交作业，而是把本周学习沉淀成可复盘、可验收、可展示给面试官的阶段成果。
+          完成练习后记录你的理解和代码路径。输入时自动更新本地草稿；提交仅标记本地完成状态，不会发送给老师。
         </p>
 
         <div className="meta-grid">
           <div className="mini-card">
             <strong>当前状态</strong>
-            <span>{formState.status === "submitted" ? "已提交" : "草稿中"}</span>
+            <span>
+              {formState.status === "submitted" ? "已提交" : "草稿中"}
+            </span>
           </div>
           <div className="mini-card">
             <strong>最近保存</strong>
@@ -57,7 +70,7 @@ export default function HomeworkPanel({
         </div>
 
         <div className="section-block">
-          <strong>阶段作业清单</strong>
+          <strong>本周课后作业</strong>
           <ul className="goal-list">
             {week.lessons.map((lesson) => (
               <li key={lesson.id}>
@@ -67,21 +80,15 @@ export default function HomeworkPanel({
           </ul>
         </div>
 
-        <div className="section-block">
-          <strong>提交前自检</strong>
-          <ul className="goal-list">
-            <li>你是否能解释本周产出为什么和真实项目有关。</li>
-            <li>你是否保留了实验截图、代码路径和关键输出。</li>
-            <li>你是否能用 3 句话说清楚自己这周真正学会了什么。</li>
-          </ul>
-        </div>
-
         <div className="form-grid">
           <label className="field">
-            <span>学习者姓名</span>
+            <span>学习者昵称（选填）</span>
             <input
+              maxLength={2000}
               value={formState.learnerName}
-              onChange={(event) => updateField("learnerName", event.target.value)}
+              onChange={(event) =>
+                updateField("learnerName", event.target.value)
+              }
               placeholder="例如：张三"
             />
           </label>
@@ -89,6 +96,7 @@ export default function HomeworkPanel({
           <label className="field">
             <span>提交标题</span>
             <input
+              maxLength={2000}
               value={formState.title}
               onChange={(event) => updateField("title", event.target.value)}
               placeholder="例如：第 1 周作业提交"
@@ -98,6 +106,7 @@ export default function HomeworkPanel({
           <label className="field field-full">
             <span>作业总结</span>
             <textarea
+              maxLength={20000}
               rows={4}
               value={formState.summary}
               onChange={(event) => updateField("summary", event.target.value)}
@@ -108,6 +117,7 @@ export default function HomeworkPanel({
           <label className="field">
             <span>代码路径 / 仓库地址</span>
             <input
+              maxLength={2000}
               value={formState.codePath}
               onChange={(event) => updateField("codePath", event.target.value)}
               placeholder="例如：examples/week-01/hello-llm.mjs"
@@ -131,9 +141,12 @@ export default function HomeworkPanel({
           <label className="field field-full">
             <span>学习反思</span>
             <textarea
+              maxLength={20000}
               rows={5}
               value={formState.reflection}
-              onChange={(event) => updateField("reflection", event.target.value)}
+              onChange={(event) =>
+                updateField("reflection", event.target.value)
+              }
               placeholder="你最有收获的点、最模糊的点、还想追问的问题"
             />
           </label>
@@ -141,6 +154,7 @@ export default function HomeworkPanel({
           <label className="field field-full">
             <span>遇到的困难</span>
             <textarea
+              maxLength={20000}
               rows={4}
               value={formState.blockers}
               onChange={(event) => updateField("blockers", event.target.value)}
@@ -149,30 +163,52 @@ export default function HomeworkPanel({
           </label>
         </div>
 
+        <p role="status">{storageError || message}</p>
         <div className="action-row">
-          <button className="primary-button" onClick={() => handleSave("draft")}>
+          <button
+            className="primary-button"
+            onClick={() => handleSave("draft")}
+          >
             保存草稿
           </button>
-          <button className="secondary-button" onClick={() => handleSave("submitted")}>
+          <button
+            className="secondary-button"
+            onClick={() => handleSave("submitted")}
+          >
             提交作业
           </button>
-          <button className="ghost-button" onClick={() => setShowAnswer((value) => !value)}>
+          <button
+            className="ghost-button"
+            onClick={() => setShowAnswer((value) => !value)}
+          >
             {showAnswer ? "收起参考答案" : "查看参考答案"}
           </button>
         </div>
       </div>
 
-      <div className="card answer-card" id="homework-answer">
+      <div className="card answer-card">
         <span className="eyebrow">Answer Key</span>
         <h3>作业答案参考</h3>
         {showAnswer ? (
-          answerLoading ? (
+          answerError ? (
+            <div role="alert">
+              <p>{answerError}</p>
+              <button className="secondary-button" onClick={onRetryAnswer}>
+                重试加载答案
+              </button>
+            </div>
+          ) : answerLoading ? (
             <p className="empty-state">正在加载参考答案...</p>
           ) : (
-            <MarkdownRenderer markdown={answerMarkdown} emptyText="暂未找到本周答案。" />
+            <MarkdownRenderer
+              markdown={answerMarkdown}
+              emptyText="暂未找到本周答案。"
+            />
           )
         ) : (
-          <p className="empty-state">点击“查看参考答案”后，这里会展示本周参考思路。</p>
+          <p className="empty-state">
+            点击“查看参考答案”后，这里会展示本周参考思路。
+          </p>
         )}
       </div>
     </section>

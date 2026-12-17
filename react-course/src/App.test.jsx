@@ -1,320 +1,294 @@
-import fs from "node:fs";
-import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import App from "./App";
-import { extractLessonHeadings } from "./utils/lessonDoc.js";
-import { renderMarkdown as renderLessonMarkdown } from "./utils/markdown.jsx";
+import {
+  STORAGE_KEY,
+  createDefaultState,
+  createBackup,
+} from "./utils/learningState";
 
-const baseFetch = globalThis.fetch;
-const lesson1MarkdownPath = path.resolve(
-  process.cwd(),
-  "public/lessons/week-01/lesson-01.md",
-);
-const lesson1Markdown = fs.readFileSync(lesson1MarkdownPath, "utf-8");
-const legacyStageProgress = {
-  selectedWeekId: "week-2",
-  selectedLessonId: "w2l1",
-  completedLessonIds: [],
-  lastVisitedAt: "",
-};
-
-function mockLessonMarkdownFetch() {
-  globalThis.fetch = async (input) => {
-    const url = String(input);
-
-    if (url.endsWith("lessons/week-01/lesson-01.md")) {
-      return {
-        ok: true,
-        async text() {
-          return lesson1Markdown;
-        },
-      };
-    }
-
-    return baseFetch(input);
-  };
+async function openCourse(user) {
+  await user.click(screen.getByRole("button", { name: "课程中心" }));
 }
 
-function seedLegacyStageView() {
-  localStorage.setItem("ai-product-view-v2", JSON.stringify("stage"));
-  localStorage.setItem("ai-product-selected-stage-v1", JSON.stringify("stage-foundation"));
-  localStorage.setItem("ai-course-progress-v1", JSON.stringify(legacyStageProgress));
-}
-
-afterEach(() => {
-  globalThis.fetch = baseFetch;
-});
-
-beforeEach(() => {
-  localStorage.clear();
-});
-
-test("shows the product home hero and primary product navigation", async () => {
-  render(<App />);
-
-  expect(await screen.findByRole("button", { name: "项目闯关" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "阶段学习包" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "实验室" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "今天先做什么" })).toBeInTheDocument();
-  expect(screen.getByText("当前旗舰项目")).toBeInTheDocument();
-  expect(screen.getByText("下一步推荐")).toBeInTheDocument();
-});
-
-test("shows the product home project summary cards", async () => {
-  render(<App />);
-
-  expect(await screen.findByText("当前旗舰项目")).toBeInTheDocument();
-  expect(screen.getAllByText("当前阶段").length).toBeGreaterThan(0);
-  expect(screen.getByText("整体进度")).toBeInTheDocument();
-});
-
-test("lets the learner open the project mainline and current stage pack", async () => {
+test("guides a beginner from preparation to a stage learning pack", async () => {
   const user = userEvent.setup();
-
   render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "项目闯关" }));
-  expect(await screen.findByRole("heading", { name: "旗舰项目阶段图" })).toBeInTheDocument();
-  expect(screen.getByText("本阶段交付物")).toBeInTheDocument();
-
-  await user.click(screen.getByRole("button", { name: "进入阶段学习包" }));
-  expect(await screen.findByRole("heading", { name: "阶段学习包" })).toBeInTheDocument();
-  expect(screen.getByText("本阶段必修课")).toBeInTheDocument();
-  expect(screen.getByText("阶段验收标准")).toBeInTheDocument();
-  expect(screen.getByText("本阶段可写进简历的成果")).toBeInTheDocument();
-});
-
-test("shows longform lesson sections for lesson 1 inside the stage pack", async () => {
-  const user = userEvent.setup();
-
-  mockLessonMarkdownFetch();
-  render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
-
-  expect(await screen.findByRole("heading", { level: 2, name: "你为什么会误解大模型" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 2, name: "它和传统系统到底有什么不同" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 2, name: "常见误区" })).toBeInTheDocument();
-});
-
-test("switches lesson explanation modes and shows prerequisite rescue guidance", async () => {
-  const user = userEvent.setup();
-
-  seedLegacyStageView();
-  render(<App />);
-
+  expect(
+    screen.getByRole("heading", { name: "零基础预备站" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("button", { name: /进入阶段学习包/ }),
+  ).toHaveLength(8);
+  await user.click(screen.getByRole("button", { name: /开始第一课/ }));
+  expect(
+    screen.getByRole("heading", { name: "让 AI 回答第一个问题" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("真实项目案例")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "工程版" }));
-
   expect(screen.getByText("系统视角")).toBeInTheDocument();
   expect(screen.getByText("如果你现在看不懂")).toBeInTheDocument();
 });
 
-test("shows a generated on-this-page table of contents for longform lesson headings", async () => {
+test("opens career lab practice entry", async () => {
   const user = userEvent.setup();
-
-  mockLessonMarkdownFetch();
   render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
-
-  expect(await screen.findByRole("link", { name: "你为什么会误解大模型" })).toHaveAttribute(
-    "href",
-    "#lesson-section-2",
-  );
+  await user.click(screen.getByRole("button", { name: "实战练习" }));
   expect(
-    screen.getByRole("heading", { level: 2, name: "你为什么会误解大模型" }),
-  ).toHaveAttribute("id", "lesson-section-2");
-  expect(screen.getByRole("link", { name: "第一个最小调用长什么样" })).toHaveAttribute(
-    "href",
-    "#lesson-section-7",
-  );
-  expect(
-    screen.getByRole("heading", { level: 2, name: "第一个最小调用长什么样" }),
-  ).toHaveAttribute("id", "lesson-section-7");
+    screen.getByRole("heading", { name: "Python 求职导向实战练习" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("25 个离线测试用例通过")).toBeInTheDocument();
 });
 
-test("shows an on-this-page table of contents for the selected legacy lesson", async () => {
-  seedLegacyStageView();
-  render(<App />);
-
-  expect(await screen.findByRole("heading", { name: "本页目录" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "为什么学" })).toHaveAttribute("href", "#lesson-why");
-  expect(screen.getByRole("link", { name: "覆盖岗位" })).toHaveAttribute(
-    "href",
-    "#lesson-role-coverage",
-  );
-  expect(screen.getByRole("link", { name: "完成标准" })).toHaveAttribute(
-    "href",
-    "#lesson-completion",
-  );
-});
-
-test("falls back to the legacy lesson layout for lessons without lessonDocPath", async () => {
-  seedLegacyStageView();
-  render(<App />);
-
-  expect(await screen.findByRole("heading", { name: "为什么学" })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "课堂流程" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "小白版" })).toBeInTheDocument();
-});
-
-test("shows guided lab metadata for beginners", async () => {
+test("advances recommendations after a completed lesson and restores after remount", async () => {
   const user = userEvent.setup();
-
+  const { unmount } = render(<App />);
+  await openCourse(user);
+  await user.click(screen.getByRole("button", { name: "标记为已完成" }));
+  expect(
+    JSON.parse(localStorage.getItem(STORAGE_KEY)).progress.completedLessonIds,
+  ).toEqual(["w1l1"]);
+  await user.click(screen.getByRole("button", { name: "学习首页" }));
+  expect(
+    screen.getByRole("heading", { name: "Token、上下文和参数" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /继续学习/ }));
+  expect(
+    screen.getByRole("heading", { name: "Token、上下文和参数" }),
+  ).toBeInTheDocument();
+  unmount();
   render(<App />);
+  await screen.findByText("// test example code");
+  expect(
+    screen.getByRole("heading", { name: "Token、上下文和参数" }),
+  ).toBeInTheDocument();
+});
 
-  await user.click(screen.getByRole("button", { name: "实验室" }));
-  expect(await screen.findByRole("heading", { name: /动手实验室/i })).toBeInTheDocument();
-  expect(screen.getAllByText("完成标准").length).toBeGreaterThan(0);
-  expect(screen.getByText("常见报错")).toBeInTheDocument();
+test("selected learning path changes the actionable recommendation", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: /工程化主线/ }));
+  await user.click(screen.getByRole("button", { name: /开始第一课/ }));
+  expect(screen.getByLabelText("选择学习周次")).toHaveValue("week-6");
+});
+
+test("autosaves homework across views and weeks and validates submission", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "作业提交" }));
+  await user.click(screen.getByRole("button", { name: "提交作业" }));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "请填写提交标题和作业总结",
+  );
+  await user.type(
+    screen.getByLabelText("作业总结"),
+    "我理解了模型输出需要核验。",
+  );
+  await user.selectOptions(screen.getByLabelText("选择学习周次"), "week-2");
+  expect(screen.getByLabelText("作业总结")).toHaveValue("");
+  await user.selectOptions(screen.getByLabelText("选择学习周次"), "week-1");
+  expect(screen.getByLabelText("作业总结")).toHaveValue(
+    "我理解了模型输出需要核验。",
+  );
+  await user.click(screen.getByRole("button", { name: "提交作业" }));
+  expect(
+    JSON.parse(localStorage.getItem(STORAGE_KEY)).homework["week-1"].status,
+  ).toBe("submitted");
+  await user.click(screen.getByRole("button", { name: "学习首页" }));
+  await user.click(screen.getByRole("button", { name: "作业提交" }));
+  expect(screen.getByLabelText("作业总结")).toHaveValue(
+    "我理解了模型输出需要核验。",
+  );
+});
+
+test("records quiz feedback, stage checks and bookmarks durably", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await openCourse(user);
+  await user.click(screen.getByRole("button", { name: "收藏本课" }));
+  await user.click(screen.getByLabelText("画出请求、模型、响应的链路"));
+  await user.click(screen.getByLabelText("否，仍需核对证据"));
+  await user.click(screen.getByLabelText("本次任务需要的指令和资料"));
+  await user.click(screen.getByRole("button", { name: "查看结果与解析" }));
+  expect(screen.getByText(/本次答对 2\/2/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "学习记录" }));
+  expect(
+    screen.getByRole("button", { name: "第 1 周 什么是大模型" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("自查 1/3 项")).toBeInTheDocument();
+});
+
+test("identifies local simulations and preserves lab history across navigation", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await openCourse(user);
+  expect(screen.getByText(/本地教学模拟/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "运行本地模拟" }));
+  expect(
+    JSON.parse(localStorage.getItem(STORAGE_KEY)).labRuns["week-1"],
+  ).toHaveLength(1);
+  await user.click(screen.getByRole("button", { name: "学习首页" }));
+  await openCourse(user);
+  expect(screen.getByText(/输入：请用 3 句话/)).toBeInTheDocument();
   expect(screen.getByText("知道如何配置 OPENAI_API_KEY")).toBeInTheDocument();
 });
 
-test("shows formal lab outputs and career mapping surfaces", async () => {
+test("search opens a matching course and frontier has attributed official sources", async () => {
   const user = userEvent.setup();
-
   render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "实验室" }));
-  expect(await screen.findByText("预期输出")).toBeInTheDocument();
-  expect(screen.getByText("排查步骤")).toBeInTheDocument();
-  expect(screen.getByText("完成证据")).toBeInTheDocument();
-
-  await user.click(screen.getByRole("button", { name: "求职地图" }));
-  expect(await screen.findByText("本阶段 JD 覆盖")).toBeInTheDocument();
-  expect(screen.getByText("简历可写成果")).toBeInTheDocument();
-  expect(screen.getByText("面试表达")).toBeInTheDocument();
+  await user.type(screen.getByRole("searchbox"), "Token");
+  await user.click(
+    within(screen.getByLabelText("搜索结果")).getByRole("button", {
+      name: /Token、上下文和参数/,
+    }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Token、上下文和参数" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /前沿专题/ }));
+  expect(screen.getByRole("link", { name: /MCP 官方入门/ })).toHaveAttribute(
+    "href",
+    "https://modelcontextprotocol.io/docs/getting-started/intro",
+  );
+  expect(screen.getAllByText("来源核验：2026-11-15")).toHaveLength(4);
 });
 
-test("shows the learning hub and the secondary doc library", async () => {
-  const user = userEvent.setup();
-
+test("recovers from corrupt saved state without overwriting it on mount", () => {
+  localStorage.setItem(STORAGE_KEY, "{broken");
   render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "学习中枢" }));
-  expect(await screen.findByText("待补知识点")).toBeInTheDocument();
-  expect(screen.getByText("阶段复盘")).toBeInTheDocument();
-  expect(screen.getByText("最近实验")).toBeInTheDocument();
-
-  await user.click(screen.getByRole("button", { name: "文档库" }));
-  expect(await screen.findByRole("heading", { name: "知识图谱与文档库" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "RAG" })).toHaveAttribute("href", "#topic-rag");
-  expect(screen.getByText("在线讲义阅读")).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent("无法读取");
+  expect(localStorage.getItem(STORAGE_KEY)).toBe("{broken");
 });
 
-test("shows job metadata on lessons and updates capability coverage after completion", async () => {
+test("keeps the app usable when browser persistence fails", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("Quota exceeded");
+  });
   const user = userEvent.setup();
-
-  seedLegacyStageView();
   render(<App />);
-
-  expect(await screen.findByRole("heading", { name: "覆盖岗位" })).toBeInTheDocument();
-  expect(screen.getByText("JD 高频关键词")).toBeInTheDocument();
-
+  await openCourse(user);
+  expect(screen.getByRole("alert")).toHaveTextContent("浏览器未能保存记录");
   await user.click(screen.getByRole("button", { name: "标记为已完成" }));
-
-  expect(screen.getByText(/已覆盖 1\/6/)).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "标记为未完成" }),
+  ).toBeInTheDocument();
 });
 
-test("renders lesson 1 as a longform document with hero metadata", async () => {
+test("failed text resources offer a working retry", async () => {
   const user = userEvent.setup();
-
-  mockLessonMarkdownFetch();
   render(<App />);
+  globalThis.fetch.mockRejectedValueOnce(new Error("network"));
+  await user.click(screen.getByRole("button", { name: "在线讲义" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "资源暂时无法加载",
+  );
+  await user.click(screen.getByRole("button", { name: "重试加载讲义" }));
+  expect(
+    await screen.findByRole("heading", { name: "测试讲义" }),
+  ).toBeInTheDocument();
+});
 
-  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
-
-  expect(await screen.findByText("Lesson 01")).toBeInTheDocument();
-  expect(screen.getByText("什么是大模型", { selector: ".lesson-doc-title" })).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "什么是大模型" })).not.toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Lesson 01：认识大模型的第一层系统认知" }),
-  ).toBeInTheDocument();
-  expect(screen.getByText("预计阅读 25-40 分钟")).toBeInTheDocument();
-  expect(
-    screen.getByText("适合有前后端基础、刚进入 AI 开发的工程师"),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText("从错误直觉切入，建立 AI 开发的第一层系统认知。"),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      /通过这个最小脚本你能实现一轮 prompt→HTTP→模型返回→日志的闭环/,
+test("backup import is validated and only replaces data after explicit confirmation", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "学习记录" }));
+  const state = createDefaultState();
+  state.notes = "恢复的学习笔记";
+  state.progress.completedLessonIds = ["w1l1"];
+  const file = new File([createBackup(state)], "backup.json", {
+    type: "application/json",
+  });
+  file.text = async () => createBackup(state);
+  await user.upload(screen.getByLabelText("选择备份文件"), file);
+  expect(await screen.findByText(/备份包含 1 个已读课时/)).toBeInTheDocument();
+  expect(screen.getByLabelText("学习笔记与阶段复盘")).toHaveValue("");
+  await user.click(screen.getByRole("button", { name: "确认替换并恢复" }));
+  expect(screen.getByLabelText("学习笔记与阶段复盘")).toHaveValue(
+    "恢复的学习笔记",
+  );
+  await waitFor(() =>
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).notes).toBe(
+      "恢复的学习笔记",
     ),
-  ).toBeInTheDocument();
+  );
 });
 
-test("renders lesson 1 with document-first reading cues instead of legacy explanation controls", async () => {
+test("checks prompt structure, reports omissions, and accepts the learner's repair", async () => {
   const user = userEvent.setup();
-
-  mockLessonMarkdownFetch();
   render(<App />);
-
-  await user.click(screen.getByRole("button", { name: "阶段学习包" }));
-
-  expect(await screen.findByText("你将学会什么")).toBeInTheDocument();
-  expect(screen.queryByText("小白版")).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "本页目录" })).toBeInTheDocument();
+  await openCourse(user);
+  await user.selectOptions(screen.getByLabelText("选择学习周次"), "week-2");
+  await user.click(screen.getByRole("button", { name: "检查提示词" }));
+  expect(screen.getByRole("status")).toHaveTextContent("校验未通过");
+  expect(screen.getAllByText(/缺少“格式”/).length).toBeGreaterThan(0);
+  await user.click(screen.getByRole("button", { name: "缺少格式" }));
+  const input = screen.getByLabelText("待检查的提示词");
+  await user.type(input, "{end}{enter}格式：用表格列出事项、负责人、截止日期");
+  await user.click(screen.getByRole("button", { name: "检查提示词" }));
+  expect(screen.getByRole("status")).toHaveTextContent("四个字段已填好");
+  expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).labRuns["week-2"][0].result)
+    .toContain("格式：用表格列出事项、负责人、截止日期");
 });
 
-test("ignores fenced code blocks when extracting lesson doc headings", () => {
-  const markdown = `
-## 正常标题
-
-\`\`\`md
-## 这应该被忽略
-\`\`\`
-
-## 第二个标题
-  `;
-
-  expect(extractLessonHeadings(markdown)).toEqual([
-    { id: "lesson-section-1", label: "正常标题" },
-    { id: "lesson-section-2", label: "第二个标题" },
-  ]);
-});
-
-test("renders code blocks without injecting the language as comments", () => {
-  const markdown = `
-\`\`\`js
-const value = 42;
-\`\`\`
-  `;
-
-  render(<div>{renderLessonMarkdown(markdown)}</div>);
-
-  expect(screen.getByText("const value = 42;")).toBeInTheDocument();
-  expect(screen.queryByText("// js")).not.toBeInTheDocument();
-});
-
-test("shows the full legacy table of contents entries", async () => {
-  seedLegacyStageView();
+test("lets learners observe a failed JSON validation and repair it", async () => {
+  const user = userEvent.setup();
   render(<App />);
+  await openCourse(user);
+  await user.selectOptions(screen.getByLabelText("选择学习周次"), "week-3");
+  await user.click(
+    screen.getByRole("button", { name: "字段错误", exact: true }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "校验 JSON", exact: true }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("校验未通过");
+  expect(screen.getAllByText(/tasks\[1\]/).length).toBeGreaterThan(0);
+  await user.click(
+    screen.getByRole("button", { name: "合法示例", exact: true }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: "校验 JSON", exact: true }),
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("结构校验通过");
+  expect(
+    JSON.parse(localStorage.getItem(STORAGE_KEY)).labRuns["week-3"],
+  ).toHaveLength(2);
+  expect(
+    screen.getByRole("link", { name: "Node 校验模块（必需）" }),
+  ).toHaveAttribute("download");
+});
 
-  expect(screen.getByRole("link", { name: "为什么学" })).toHaveAttribute("href", "#lesson-why");
-  expect(screen.getByRole("link", { name: "真实案例" })).toHaveAttribute(
-    "href",
-    "#lesson-real-case",
+test("loads the first-run guide inside the lab and provides a downloadable copy", async () => {
+  const guide = (await import("../public/examples/week-01/README.md?raw"))
+    .default;
+  const { mockFetch } = await import("./test/setup");
+  globalThis.fetch.mockImplementation((input) =>
+    String(input).endsWith("/examples/week-01/README.md")
+      ? Promise.resolve({
+          ok: true,
+          headers: new Headers({ "content-type": "text/markdown" }),
+          text: async () => guide,
+        })
+      : mockFetch(input),
   );
-  expect(screen.getByRole("link", { name: "常见误区" })).toHaveAttribute(
+  const user = userEvent.setup();
+  render(<App />);
+  await openCourse(user);
+  await user.click(screen.getByText("首次运行与排错指南", { exact: true }));
+  expect(
+    await screen.findByRole("heading", {
+      name: "第一周：从离线演练到真实调用",
+    }),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "下载运行指南" })).toHaveAttribute(
     "href",
-    "#lesson-pitfalls",
+    "/examples/week-01/README.md",
   );
-  expect(screen.getByRole("link", { name: "项目应用" })).toHaveAttribute(
-    "href",
-    "#lesson-project-application",
+  expect(screen.getByRole("link", { name: "下载运行指南" })).toHaveAttribute(
+    "download",
   );
-  expect(screen.getByRole("link", { name: "覆盖岗位" })).toHaveAttribute(
-    "href",
-    "#lesson-role-coverage",
-  );
-  expect(screen.getByRole("link", { name: "面试表达" })).toHaveAttribute(
-    "href",
-    "#lesson-interview",
-  );
-  expect(screen.getByRole("link", { name: "完成标准" })).toHaveAttribute(
-    "href",
-    "#lesson-completion",
-  );
+  expect(
+    screen.getByRole("link", { name: "OpenAI Error codes" }),
+  ).toHaveAttribute("rel", "noreferrer");
 });

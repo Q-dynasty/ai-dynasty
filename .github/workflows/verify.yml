@@ -1,0 +1,40 @@
+name: Verify learning platform
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: react-course
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: react-course/.nvmrc
+          cache: npm
+          cache-dependency-path: react-course/package-lock.json
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run test:hosting
+      - run: npm run test:accounts
+      - run: npm run package:hosting
+      - run: npm run test:package
+      - run: VITE_BASE_PATH=/academy/ npm run build:members
+      - run: npm run package:members
+      - run: npm run test:members
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academy-node-release
+          path: react-course/artifacts/
+      - run: npm audit --audit-level=moderate
+      - name: Verify subdirectory deployment
+        run: VITE_BASE_PATH=/academy/ npm run build
+      - run: npm run test:hosting
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academy-static-subpath
+          path: react-course/dist

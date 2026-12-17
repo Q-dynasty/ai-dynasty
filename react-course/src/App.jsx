@@ -1,742 +1,524 @@
-import { useEffect, useMemo, useState } from "react";
-import { courseOverview, weeks } from "./data/courseData.mjs";
+import { useMemo, useRef, useState } from "react";
+import { weeks, membersOnly } from "#course-edition";
+import useCourseContent from "./hooks/useCourseContent";
 import {
   capabilityMap,
   learningPaths,
   learnerProfiles,
-  projectJourney,
 } from "./data/capabilityData.mjs";
-import WeekList from "./components/WeekList";
+import { demoRegistry } from "./data/demoRegistry.mjs";
+import { frontierTopics } from "./data/frontierContent.mjs";
+import useLocalStorage from "./hooks/useLocalStorage";
+import useTextResource from "./hooks/useTextResource";
+import {
+  STORAGE_KEY,
+  loadLegacyState,
+  isLearningState,
+  toggleItem,
+} from "./utils/learningState";
+import {
+  flattenLessons,
+  getOverallProgress,
+  getRecommendedNextStep,
+  getWeekCompletion,
+  getDefaultSubmission,
+  getWeekAnswerPath,
+  getCapabilityCoverage,
+} from "./utils/course";
+import LearningHome from "./components/LearningHome";
+import StagePack from "./components/StagePack";
+import KnowledgeCheck from "./components/KnowledgeCheck";
+import FrontierPanel from "./components/FrontierPanel";
+import LearningHub from "./components/LearningHub";
+import AccountPanel from "./components/AccountPanel";
 import LessonPanel from "./components/LessonPanel";
 import HomeworkPanel from "./components/HomeworkPanel";
 import DemoLabPanel from "./components/DemoLabPanel";
-import StartHerePanel from "./components/StartHerePanel";
-import DocsHomePanel from "./components/DocsHomePanel";
-import ProductHomePage from "./components/ProductHomePage";
-import ProjectMainlinePage from "./components/ProjectMainlinePage";
-import StageLearningPackPage from "./components/StageLearningPackPage";
-import CareerMapPage from "./components/CareerMapPage";
-import LearningHubPage from "./components/LearningHubPage";
-import DocLibraryPage from "./components/DocLibraryPage";
-import PathDashboard from "./components/PathDashboard";
+import MarkdownRenderer from "./components/MarkdownRenderer";
 import CapabilityMap from "./components/CapabilityMap";
-import ProjectJourneyPanel from "./components/ProjectJourneyPanel";
-import useLocalStorage from "./hooks/useLocalStorage";
-import { resolvePublicPath } from "./utils/path";
-import { docLibraryTopics, flagshipProject, projectStages } from "./data/productData.mjs";
-import { getCurrentStage, getTodayTask, getVisibleStageLessons } from "./utils/product";
-import { extractLessonHeadings } from "./utils/lessonDoc.js";
-import {
-  formatDateTime,
-  getCapabilityCoverage,
-  getDefaultSubmission,
-  getOverallProgress,
-  getRecommendedNextStep,
-  getRecommendedPath,
-  getWeekAnswerPath,
-  getWeekCompletion,
-} from "./utils/course";
-import { demoRegistry } from "./data/demoRegistry.mjs";
+import CareerLabPanel from "./components/CareerLabPanel";
 
-const productViews = [
-  { id: "home", label: "首页" },
-  { id: "project", label: "项目闯关" },
-  { id: "stage", label: "阶段学习包" },
-  { id: "lab", label: "实验室" },
-  { id: "career", label: "求职地图" },
-  { id: "hub", label: "学习中枢" },
-  { id: "library", label: "文档库" },
+const navigation = [
+  ["home", "学习首页", "⌂"],
+  ["course", "课程中心", "▤"],
+  ["frontier", "前沿专题", "↗"],
+  ["career-lab", "实战练习", "⌘"],
+  ["homework", "作业提交", "✎"],
+  ["handbook", "在线讲义", "≡"],
+  ["hub", "学习记录", "◷"],
 ];
 
-const defaultProgress = {
-  selectedWeekId: weeks[0].id,
-  selectedLessonId: weeks[0].lessons[0].id,
-  completedLessonIds: [],
-  lastVisitedAt: "",
-};
-
-const docsSectionsByView = {
-  home: [
-    { href: "#product-home", label: "今日任务" },
-    { href: "#project-journey", label: "项目闯关" },
-    { href: "#capability-map", label: "求职能力" },
-  ],
-  project: [{ href: "#project-journey", label: "项目阶段" }],
-  stage: [
-    { href: "#start-here", label: "学习起点" },
-    { href: "#learning-paths", label: "学习主线" },
-    { href: "#lesson-overview", label: "阶段课时" },
-    { href: "#demo-lab", label: "阶段实验" },
-  ],
-  lab: [{ href: "#demo-lab", label: "实验内容" }],
-  career: [{ href: "#career-map-page", label: "岗位映射" }],
-  hub: [
-    { href: "#learning-hub-page", label: "学习中枢" },
-    { href: "#homework-editor", label: "作业编辑" },
-  ],
-  library: [
-    { href: "#doc-library-page", label: "知识图谱" },
-    { href: "#handbook", label: "讲义阅读" },
-  ],
-};
-
 export default function App() {
-  const [activeView, setActiveView] = useLocalStorage("ai-product-view-v2", "home");
-  const [learnerProfileId, setLearnerProfileId] = useLocalStorage(
-    "ai-course-learner-profile-v1",
-    learnerProfiles[0].id,
+  const [state, update, storageError] = useLocalStorage(
+    STORAGE_KEY,
+    loadLegacyState,
+    isLearningState,
   );
-  const [selectedPathId, setSelectedPathId] = useLocalStorage(
-    "ai-course-selected-path-v1",
-    learningPaths[0].id,
+  const [query, setQuery] = useState("");
+  const mainRef = useRef(null);
+  const { progress } = state;
+  const selectedWeekMeta = weeks.find((w) => w.id === progress.selectedWeekId);
+  const readingCourse = ["course", "homework", "handbook"].includes(state.view);
+  const content = useCourseContent(selectedWeekMeta.id, readingCourse);
+  const selectedWeek = content.week || selectedWeekMeta;
+  const selectedLesson = selectedWeek.lessons.find(
+    (l) => l.id === progress.selectedLessonId,
   );
-  const [selectedStageId, setSelectedStageId] = useLocalStorage(
-    "ai-product-selected-stage-v1",
-    projectStages[0].id,
+  const overall = getOverallProgress(weeks, progress.completedLessonIds);
+  const path = learningPaths.find((p) => p.id === state.pathId);
+  const recommendation = getRecommendedNextStep({
+    weeks,
+    selectedWeek,
+    selectedLesson,
+    recommendedPath: path,
+    completedLessonIds: progress.completedLessonIds,
+  });
+  const handbook = useTextResource(
+    state.view === "handbook" && content.week ? "/handbook/full-course-handbook.md" : null,
   );
-  const [progressState, setProgressState] = useLocalStorage("ai-course-progress-v1", defaultProgress);
-  const [homeworkSubmissions, setHomeworkSubmissions] = useLocalStorage(
-    "ai-course-homework-v1",
-    {},
+  const answer = useTextResource(
+    state.view === "homework" && content.week ? getWeekAnswerPath(selectedWeek.id) : null,
   );
-  const [knowledgeBacklog] = useLocalStorage("ai-product-knowledge-backlog-v1", [
-    "切块策略为什么会直接影响召回质量",
-    "Agent 什么时候该上，什么时候不该上",
-    "Eval 失败后应该先查 Prompt、数据还是题集",
-  ]);
-  const [stageReflections] = useLocalStorage("ai-product-stage-reflections-v1", {});
-  const [handbookMarkdown, setHandbookMarkdown] = useState("");
-  const [handbookLoading, setHandbookLoading] = useState(false);
-  const [handbookError, setHandbookError] = useState("");
-  const [answerMarkdown, setAnswerMarkdown] = useState("");
-  const [answerLoading, setAnswerLoading] = useState(false);
-  const [completedStageIds] = useLocalStorage("ai-product-stage-progress-v1", []);
-  const [lessonMarkdown, setLessonMarkdown] = useState("");
-  const [lessonMarkdownLoading, setLessonMarkdownLoading] = useState(false);
-  const [lessonMarkdownError, setLessonMarkdownError] = useState("");
-  const completedLessonIds = progressState.completedLessonIds || [];
-
-  const selectedWeek = useMemo(
-    () => weeks.find((item) => item.id === progressState.selectedWeekId) || weeks[0],
-    [progressState.selectedWeekId],
-  );
-
-  const selectedLesson = useMemo(
-    () =>
-      selectedWeek.lessons.find((item) => item.id === progressState.selectedLessonId) ||
-      selectedWeek.lessons[0],
-    [progressState.selectedLessonId, selectedWeek],
-  );
-
-  const lessonDocToc = useMemo(
-    () => extractLessonHeadings(lessonMarkdown),
-    [lessonMarkdown],
-  );
-
-  const overallProgress = useMemo(
-    () => getOverallProgress(weeks, completedLessonIds),
-    [completedLessonIds],
-  );
-
-  const currentWeekProgress = useMemo(
-    () => getWeekCompletion(selectedWeek, completedLessonIds),
-    [completedLessonIds, selectedWeek],
-  );
-  const recommendedPath = useMemo(
-    () => getRecommendedPath(learnerProfiles, learningPaths, learnerProfileId),
-    [learnerProfileId],
-  );
-  const recommendation = useMemo(
-    () =>
-      getRecommendedNextStep({
-        weeks,
-        selectedWeek,
-        selectedLesson,
-        recommendedPath,
-      }),
-    [recommendedPath, selectedLesson, selectedWeek],
-  );
-  const capabilityCoverage = useMemo(
-    () => getCapabilityCoverage(capabilityMap, completedLessonIds),
-    [completedLessonIds],
-  );
-
-  const currentSubmission = useMemo(() => {
-    return {
+  const currentSubmission = useMemo(
+    () => ({
       ...getDefaultSubmission(selectedWeek),
-      ...(homeworkSubmissions[selectedWeek.id] || {}),
-    };
-  }, [homeworkSubmissions, selectedWeek]);
-
-  const selectedWeekDemo = demoRegistry[selectedWeek.id];
-  const activeDocsSections = docsSectionsByView[activeView] || docsSectionsByView.home;
-  const currentStage = useMemo(
-    () => getCurrentStage({ projectStages, completedStageIds }),
-    [completedStageIds],
+      ...(state.homework[selectedWeek.id] || {}),
+    }),
+    [selectedWeek, state.homework],
   );
-  const todayTask = useMemo(() => getTodayTask({ stage: currentStage }), [currentStage]);
-  const selectedStage = useMemo(
-    () => projectStages.find((stage) => stage.id === selectedStageId) || currentStage,
-    [currentStage, selectedStageId],
-  );
-  const flatLessons = useMemo(
-    () =>
-      weeks.flatMap((week) =>
-        week.lessons.map((lesson) => ({
-          ...lesson,
-          weekId: week.id,
+  const searchResults = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    if (!term) return [];
+    return [
+      ...weeks.flatMap((w) =>
+        w.lessons.map((l) => ({
+          id: l.id,
+          title: l.title,
+          detail: `${w.label} · ${l.duration}`,
+          searchText: [l.title, l.easy, ...(l.jdKeywords || [])].join(" "),
+          weekId: w.id,
+          lessonId: l.id,
         })),
       ),
-    [],
-  );
-  const stageLessonIds = useMemo(
-    () => getVisibleStageLessons({ stage: selectedStage }),
-    [selectedStage],
-  );
-  const stageLessons = useMemo(
-    () =>
-      stageLessonIds
-        .map((lessonId) => flatLessons.find((lesson) => lesson.id === lessonId))
-        .filter(Boolean),
-    [flatLessons, stageLessonIds],
-  );
-  const defaultStageLessonId = stageLessons[0]?.id || selectedLesson.id;
-  const activeStageLessonId = stageLessonIds.includes(selectedLesson.id)
-    ? selectedLesson.id
-    : defaultStageLessonId;
-  const stageWeek = useMemo(
-    () => weeks.find((week) => week.lessons.some((lesson) => lesson.id === activeStageLessonId)) || selectedWeek,
-    [activeStageLessonId, selectedWeek],
-  );
-  const stageLesson =
-    stageWeek.lessons.find((lesson) => lesson.id === activeStageLessonId) || stageWeek.lessons[0];
-  const stageWeekProgress = useMemo(
-    () => getWeekCompletion(stageWeek, completedLessonIds),
-    [completedLessonIds, stageWeek],
-  );
-  const stageWeekDemo = demoRegistry[stageWeek.id];
-  const panelLesson = activeView === "stage" ? stageLesson : selectedLesson;
+      ...frontierTopics.map((t) => ({
+        ...t,
+        searchText: `${t.title} ${t.summary}`,
+        detail: "前沿专题",
+        view: "frontier",
+      })),
+    ]
+      .filter((item) => item.searchText.toLowerCase().includes(term))
+      .slice(0, 12);
+  }, [query]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setHandbookLoading(true);
-    setHandbookError("");
-
-    fetch(resolvePublicPath("handbook/full-course-handbook.md"))
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("讲义加载失败");
-        }
-        return response.text();
-      })
-      .then((text) => {
-        if (!cancelled) {
-          setHandbookMarkdown(text);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setHandbookError(error.message);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setHandbookLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setAnswerLoading(true);
-
-    fetch(resolvePublicPath(getWeekAnswerPath(selectedWeek.id)))
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("答案加载失败");
-        }
-        return response.text();
-      })
-      .then((text) => {
-        if (!cancelled) {
-          setAnswerMarkdown(text);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAnswerMarkdown("");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setAnswerLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedWeek.id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const docPath = panelLesson.lessonDocPath;
-
-    if (!docPath) {
-      setLessonMarkdown("");
-      setLessonMarkdownLoading(false);
-      setLessonMarkdownError("");
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setLessonMarkdown("");
-    setLessonMarkdownLoading(true);
-    setLessonMarkdownError("");
-
-    fetch(resolvePublicPath(docPath))
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("讲义加载失败");
-        }
-        return response.text();
-      })
-      .then((text) => {
-        if (!cancelled) {
-          setLessonMarkdown(text);
-        }
-      })
-      .catch((error) => {
-        if (!cancelled) {
-          setLessonMarkdownError(error.message);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLessonMarkdownLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [panelLesson.lessonDocPath]);
-
-  function handleWeekChange(weekId) {
-    const week = weeks.find((item) => item.id === weekId) || weeks[0];
-
-    setProgressState((previous) => ({
-      ...previous,
-      selectedWeekId: week.id,
-      selectedLessonId: week.lessons[0].id,
-      lastVisitedAt: new Date().toISOString(),
-    }));
+  function navigate(view) {
+    update((s) => ({ ...s, view }));
+    setQuery("");
+    requestAnimationFrame(() => {
+      mainRef.current?.focus();
+      window.scrollTo?.({ top: 0, behavior: "instant" });
+    });
   }
-
-  function handleLessonSelect(lessonId) {
-    setProgressState((previous) => ({
-      ...previous,
-      selectedLessonId: lessonId,
-      lastVisitedAt: new Date().toISOString(),
-    }));
-  }
-
-  function handleToggleLessonComplete(lessonId) {
-    setProgressState((previous) => {
-      const safeCompletedLessonIds = previous.completedLessonIds || [];
-      const hasCompleted = safeCompletedLessonIds.includes(lessonId);
-      const completedLessonIds = hasCompleted
-        ? safeCompletedLessonIds.filter((item) => item !== lessonId)
-        : [...safeCompletedLessonIds, lessonId];
-
-      return {
-        ...previous,
-        completedLessonIds,
+  function openLesson(weekId, lessonId) {
+    const week = weeks.find((w) => w.id === weekId);
+    if (!week || !week.lessons.some((l) => l.id === lessonId)) return;
+    update((s) => ({
+      ...s,
+      view: "course",
+      progress: {
+        ...s.progress,
+        selectedWeekId: weekId,
+        selectedLessonId: lessonId,
         lastVisitedAt: new Date().toISOString(),
-      };
+      },
+    }));
+    setQuery("");
+    requestAnimationFrame(() => {
+      mainRef.current?.focus();
+      window.scrollTo?.({ top: 0, behavior: "instant" });
     });
   }
-
-  function handleOpenStagePack(stageId = currentStage.id) {
-    const nextStage = projectStages.find((stage) => stage.id === stageId) || currentStage;
-    const nextLessonId = getVisibleStageLessons({ stage: nextStage })[0];
-    const nextWeek = weeks.find((week) => week.lessons.some((lesson) => lesson.id === nextLessonId));
-
-    setSelectedStageId(nextStage.id);
-    setProgressState((previous) => ({
-      ...previous,
-      selectedWeekId: nextWeek?.id || previous.selectedWeekId,
-      selectedLessonId: nextLessonId || previous.selectedLessonId,
-      lastVisitedAt: new Date().toISOString(),
-    }));
-    setActiveView("stage");
+  function openWeek(id) {
+    openLesson(id, weeks.find((w) => w.id === id).lessons[0].id);
   }
-
-  function handleOpenStageLesson(lessonId) {
-    const nextWeek = weeks.find((week) => week.lessons.some((lesson) => lesson.id === lessonId));
-
-    setProgressState((previous) => ({
-      ...previous,
-      selectedWeekId: nextWeek?.id || previous.selectedWeekId,
-      selectedLessonId: lessonId,
-      lastVisitedAt: new Date().toISOString(),
+  function selectWeek(id) {
+    const week = weeks.find((w) => w.id === id);
+    update((s) => ({
+      ...s,
+      progress: {
+        ...s.progress,
+        selectedWeekId: id,
+        selectedLessonId: week.lessons[0].id,
+        lastVisitedAt: new Date().toISOString(),
+      },
     }));
   }
-
-  function handleSaveHomework(nextSubmission) {
-    setHomeworkSubmissions((previous) => {
-      const timestamp = new Date().toISOString();
-      return {
-        ...previous,
+  function saveHomework(submission) {
+    update((s) => ({
+      ...s,
+      homework: {
+        ...s.homework,
         [selectedWeek.id]: {
-          ...getDefaultSubmission(selectedWeek),
-          ...previous[selectedWeek.id],
-          ...nextSubmission,
-          savedAt: timestamp,
+          ...submission,
+          savedAt: new Date().toISOString(),
           submittedAt:
-            nextSubmission.status === "submitted"
-              ? previous[selectedWeek.id]?.submittedAt || timestamp
-              : previous[selectedWeek.id]?.submittedAt || "",
+            submission.status === "submitted"
+              ? s.homework[selectedWeek.id]?.submittedAt ||
+                new Date().toISOString()
+              : "",
         },
-      };
-    });
+      },
+    }));
   }
-
-  function isLessonCompleted(lessonId) {
-    return completedLessonIds.includes(lessonId);
+  function toggleComplete(id) {
+    update((s) => ({
+      ...s,
+      progress: {
+        ...s.progress,
+        completedLessonIds: toggleItem(s.progress.completedLessonIds, id),
+        lastVisitedAt: new Date().toISOString(),
+      },
+    }));
   }
-
-  function renderCourseView() {
-    return (
-      <>
-        <DocsHomePanel
-          selectedWeek={selectedWeek}
-          selectedLesson={selectedLesson}
-          recommendation={recommendation}
-          overallProgress={overallProgress}
-        />
-
-        <StartHerePanel
-          learnerProfiles={learnerProfiles}
-          learnerProfileId={learnerProfileId}
-          onSelectProfile={(nextProfileId) => {
-            setLearnerProfileId(nextProfileId);
-            const nextPath = getRecommendedPath(learnerProfiles, learningPaths, nextProfileId);
-            setSelectedPathId(nextPath.id);
-          }}
-          recommendation={recommendation}
-        />
-
-        <PathDashboard
-          learningPaths={learningPaths}
-          selectedPathId={selectedPathId}
-          onSelectPath={setSelectedPathId}
-          weeks={weeks}
-          completedLessonIds={completedLessonIds}
-        />
-
-        <section className="card" id="course-backbone">
-          <span className="eyebrow">Course Backbone</span>
-          <h3>课程全景</h3>
-          <p className="muted-text">
-            保留原有 12 周课程作为内容骨架，但前台体验改成先给学习路径、再给周次、再给课时和实验。
-          </p>
-          <div className="overview-grid">
-            {courseOverview.map((item) => (
-              <article key={item.title} className="mini-card">
-                <strong>{item.title}</strong>
-                <span>{item.period}</span>
-                <p>{item.summary}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="progress-grid">
-          <article className="card">
-            <span className="eyebrow">Progress</span>
-            <h3>学习进度总览</h3>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${overallProgress.percent}%` }} />
-            </div>
-            <div className="meta-grid">
-              <div className="mini-card">
-                <strong>整体完成度</strong>
-                <span>{overallProgress.percent}%</span>
-              </div>
-              <div className="mini-card">
-                <strong>完成课时</strong>
-                <span>
-                  {overallProgress.completedCount}/{overallProgress.totalLessons}
-                </span>
-              </div>
-              <div className="mini-card">
-                <strong>最近学习</strong>
-                <span>{formatDateTime(progressState.lastVisitedAt)}</span>
-              </div>
-            </div>
-          </article>
-
-          <article className="card">
-            <span className="eyebrow">Current Week</span>
-            <h3>
-              {selectedWeek.label} · {selectedWeek.title}
-            </h3>
-            <p>{selectedWeek.summary}</p>
-            <div className="meta-grid">
-              <div className="mini-card">
-                <strong>本周进度</strong>
-                <span>{currentWeekProgress.percent}%</span>
-              </div>
-              <div className="mini-card">
-                <strong>当前课时</strong>
-                <span>{selectedLesson.title}</span>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <CapabilityMap capabilityMap={capabilityCoverage} />
-        <ProjectJourneyPanel projectJourney={projectJourney} />
-
-        <section className="card week-summary" id="week-focus">
-          <span className="eyebrow">{selectedWeek.stage}</span>
-          <h3>
-            {selectedWeek.label} · {selectedWeek.title}
-          </h3>
-          <p>{selectedWeek.summary}</p>
-          <div className="meta-grid">
-            <div className="mini-card">
-              <strong>本周产出</strong>
-              <span>{selectedWeek.output}</span>
-            </div>
-            <div className="mini-card">
-              <strong>学习心法</strong>
-              <span>{selectedWeek.mindset}</span>
-            </div>
-          </div>
-          <ul className="goal-list">
-            {selectedWeek.goals.map((goal) => (
-              <li key={goal}>{goal}</li>
-            ))}
-          </ul>
-        </section>
-
-        <LessonPanel
-          week={selectedWeek}
-          lesson={selectedLesson}
-          selectedLessonId={selectedLesson.id}
-          onSelectLesson={handleLessonSelect}
-          isLessonCompleted={isLessonCompleted}
-          onToggleLessonComplete={handleToggleLessonComplete}
-          weekProgress={currentWeekProgress}
-          lessonMarkdown={lessonMarkdown}
-          lessonMarkdownLoading={lessonMarkdownLoading}
-          lessonMarkdownError={lessonMarkdownError}
-          lessonDocToc={lessonDocToc}
-        />
-
-        {selectedWeekDemo ? <DemoLabPanel week={selectedWeek} demo={selectedWeekDemo} /> : null}
-      </>
-    );
-  }
-
-  function renderHomeView() {
-    return (
-      <>
-        <ProductHomePage
-          flagshipProject={flagshipProject}
-          currentStage={currentStage}
-          todayTask={todayTask}
-          nextStep={recommendation}
-          overallProgress={overallProgress}
-          onOpenProject={() => setActiveView("project")}
-          onOpenStagePack={() => setActiveView("stage")}
-          onOpenCareerMap={() => setActiveView("career")}
-        />
-
-        <section className="progress-grid">
-          <article className="card">
-            <span className="eyebrow">Current Project</span>
-            <h3>{flagshipProject.title}</h3>
-            <p>{flagshipProject.summary}</p>
-            <div className="meta-grid">
-              <div className="mini-card">
-                <strong>当前阶段</strong>
-                <span>{currentStage.title}</span>
-              </div>
-              <div className="mini-card">
-                <strong>预计耗时</strong>
-                <span>{todayTask.estimatedMinutes} 分钟</span>
-              </div>
-              <div className="mini-card">
-                <strong>完成课时</strong>
-                <span>
-                  {overallProgress.completedCount}/{overallProgress.totalLessons}
-                </span>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <ProjectJourneyPanel projectJourney={projectJourney} />
-        <CapabilityMap capabilityMap={capabilityCoverage} />
-      </>
-    );
-  }
-
-  function renderProjectView() {
-    return (
-      <ProjectMainlinePage
-        flagshipProject={flagshipProject}
-        projectStages={projectStages}
-        currentStageId={currentStage.id}
-        onOpenStagePack={handleOpenStagePack}
-      />
-    );
-  }
-
-  function renderStageView() {
-    return (
-      <>
-        <StageLearningPackPage
-          stage={selectedStage}
-          requiredLessons={stageLessons}
-          selectedLessonId={stageLesson.id}
-          onOpenLesson={handleOpenStageLesson}
-        />
-
-        <LessonPanel
-          week={stageWeek}
-          lesson={stageLesson}
-          selectedLessonId={stageLesson.id}
-          onSelectLesson={handleLessonSelect}
-          isLessonCompleted={isLessonCompleted}
-          onToggleLessonComplete={handleToggleLessonComplete}
-          weekProgress={stageWeekProgress}
-          lessonMarkdown={lessonMarkdown}
-          lessonMarkdownLoading={lessonMarkdownLoading}
-          lessonMarkdownError={lessonMarkdownError}
-          lessonDocToc={lessonDocToc}
-        />
-
-        {stageWeekDemo ? <DemoLabPanel week={stageWeek} demo={stageWeekDemo} /> : null}
-        <CapabilityMap capabilityMap={capabilityCoverage} />
-      </>
-    );
-  }
-
-  function renderLabView() {
-    return selectedWeekDemo ? <DemoLabPanel week={selectedWeek} demo={selectedWeekDemo} /> : null;
-  }
-
-  function renderCareerView() {
-    return <CareerMapPage currentStage={currentStage} capabilityCoverage={capabilityCoverage} />;
-  }
-
-  function renderHomeworkView() {
-    return (
-      <LearningHubPage
-        currentStage={currentStage}
-        knowledgeBacklog={knowledgeBacklog}
-        reflections={stageReflections}
-        overallProgress={overallProgress}
-        recentLab={selectedWeekDemo?.title || currentStage.title}
-      >
-        <HomeworkPanel
-          week={selectedWeek}
-          submission={currentSubmission}
-          onSave={handleSaveHomework}
-          answerMarkdown={answerMarkdown}
-          answerLoading={answerLoading}
-        />
-      </LearningHubPage>
-    );
-  }
-
-  function renderHandbookView() {
-    return (
-      <DocLibraryPage
-        handbookLoading={handbookLoading}
-        handbookError={handbookError}
-        handbookMarkdown={handbookMarkdown}
-        topics={docLibraryTopics}
-      />
-    );
-  }
+  const lessons = flattenLessons(weeks);
+  const nextLesson =
+    lessons[lessons.findIndex((l) => l.id === selectedLesson.id) + 1];
 
   return (
     <div className="page">
+      <a className="skip-link" href="#main-content">
+        跳到主要内容
+      </a>
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">AI</div>
-          <div>
-            <h1>AI 学习产品</h1>
-            <p>面向开发者转 AI 的项目制学习平台</p>
-          </div>
-        </div>
-
-        <div className="view-switcher">
-          {productViews.map((view) => (
+        <button
+          className="brand"
+          onClick={() => navigate("home")}
+          aria-label="知行 AI 学院首页"
+        >
+          <span className="brand-mark">知</span>
+          <span>
+            <strong>知行 AI</strong>
+            <small>从理解，到创造</small>
+          </span>
+        </button>
+        <span className="sidebar-label">学习工作台</span>
+        <nav className="main-nav" aria-label="主导航">
+          {navigation.map(([id, label, icon]) => (
             <button
-              key={view.id}
-              className={`view-button ${activeView === view.id ? "active" : ""}`}
-              onClick={() => setActiveView(view.id)}
+              key={id}
+              className={`nav-link ${state.view === id ? "active" : ""}`}
+              aria-current={state.view === id ? "page" : undefined}
+              onClick={() => navigate(id)}
             >
-              {view.label}
+              <span aria-hidden="true">{icon}</span>
+              {label}
+              {id === "frontier" && <small className="nav-new">NEW</small>}
             </button>
           ))}
-        </div>
-
-        <div className="card sidebar-card">
-          <span className="eyebrow">Docs Nav</span>
-          <strong>页面导航</strong>
-          <p>像在线文档一样，先按目录跳转，再进入具体内容阅读。</p>
-          <nav className="sidebar-link-list" aria-label="页面导航">
-            {activeDocsSections.map((section) => (
-              <a key={section.href} className="sidebar-link" href={section.href}>
-                {section.label}
-              </a>
-            ))}
-          </nav>
-        </div>
-
-        {activeView === "lab" || activeView === "hub" ? (
-          <div className="card sidebar-card">
-            <WeekList
-              title="课程章节"
-              weeks={weeks}
-              selectedWeekId={selectedWeek.id}
-              onChange={handleWeekChange}
-              getMeta={(week) => {
-                const progress = getWeekCompletion(week, completedLessonIds);
-                return `${progress.completedCount}/${progress.totalCount} 完成`;
-              }}
+        </nav>
+        <div className="sidebar-progress">
+          <div>
+            <strong>你的学习旅程</strong>
+            <span>{overall.percent}%</span>
+          </div>
+          <div
+            className="progress-bar"
+            role="progressbar"
+            aria-label="课程整体完成度"
+            aria-valuenow={overall.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="progress-fill"
+              style={{ width: `${overall.percent}%` }}
             />
           </div>
-        ) : null}
-
-        <div className="card sidebar-card">
-          <span className="eyebrow">Local Save</span>
-          <strong>学习进度自动保存</strong>
-          <p>包括已完成课时、最近学习位置、作业草稿与提交记录。</p>
+          <small>
+            {overall.completedCount} / {overall.totalLessons} 课时已读完
+          </small>
+          <button
+            className="sidebar-continue"
+            onClick={() =>
+              openLesson(recommendation.weekId, recommendation.lessonId)
+            }
+          >
+            继续下一步 ↗
+          </button>
+        </div>
+        <div className="sidebar-foot">
+          <span className="status-dot" />
+          学习记录保存在本机
+          <br />
+          <button onClick={() => navigate("hub")}>管理与备份 ↗</button>
         </div>
       </aside>
-
-      <main className="main">
-        {activeView === "home" ? renderHomeView() : null}
-        {activeView === "project" ? renderProjectView() : null}
-        {activeView === "stage" ? renderStageView() : null}
-        {activeView === "lab" ? renderLabView() : null}
-        {activeView === "career" ? renderCareerView() : null}
-        {activeView === "hub" ? renderHomeworkView() : null}
-        {activeView === "library" ? renderHandbookView() : null}
-      </main>
+      <div className="workspace">
+        <header className="topbar">
+          <div className="breadcrumb">
+            我的学院 <span>/</span>{" "}
+            <strong>{navigation.find((n) => n[0] === state.view)[1]}</strong>
+          </div>
+          <div className="search-wrap">
+            <label className="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                aria-label="搜索课程和前沿专题"
+                placeholder="搜索概念、课程、专题…"
+                value={query}
+                maxLength={100}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setQuery("");
+                }}
+              />
+            </label>
+            {query.trim() && (
+              <div className="search-results" aria-label="搜索结果">
+                <small aria-live="polite">
+                  {searchResults.length
+                    ? `找到 ${searchResults.length} 个结果`
+                    : "没有找到结果，试试 RAG、工具或上下文。"}
+                </small>
+                {searchResults.map((item) => (
+                  <button
+                    key={item.id}
+                    onClick={() =>
+                      item.view
+                        ? navigate(item.view)
+                        : openLesson(item.weekId, item.lessonId)
+                    }
+                  >
+                    <strong>{item.title}</strong>
+                    <small>{item.detail}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <span className="avatar" aria-label="本地学习者">
+            学
+          </span>
+        </header>
+        <main ref={mainRef} id="main-content" className="main" tabIndex={-1}>
+          {storageError && (
+            <div className="notice" role="alert">
+              {storageError}{" "}
+              <button className="ghost-button" onClick={() => navigate("hub")}>
+                前往备份
+              </button>
+            </div>
+          )}
+          {state.view === "home" && (
+            <LearningHome
+              state={state}
+              update={update}
+              weeks={weeks}
+              paths={learningPaths}
+              profiles={learnerProfiles}
+              recommendation={recommendation}
+              onOpenLesson={openLesson}
+              onOpenWeek={openWeek}
+              onView={navigate}
+            />
+          )}
+          {["course", "homework"].includes(state.view) && (
+            <section className="week-toolbar">
+              <label className="field">
+                <span>选择学习周次</span>
+                <select
+                  value={selectedWeek.id}
+                  onChange={(e) => selectWeek(e.target.value)}
+                >
+                  {weeks.map((w) => (
+                    <option value={w.id} key={w.id}>
+                      {w.label} · {w.title}（
+                      {
+                        getWeekCompletion(w, progress.completedLessonIds)
+                          .completedCount
+                      }
+                      /3）
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="tag">{selectedWeek.stage}</span>
+            </section>
+          )}
+          {membersOnly && readingCourse && !content.week && (
+            <section className="card">
+              <h2>{content.loading ? "正在加载课程…" : "暂时无法打开课程"}</h2>
+              <p role="status">{content.error || "正在读取本周课程。"}</p>
+              {!content.loading && (
+                <div className="action-row">
+                  <button className="primary-button" onClick={() => navigate("hub")}>前往学习记录登录</button>
+                  <button className="secondary-button" onClick={content.retry}>重新加载课程</button>
+                </div>
+              )}
+            </section>
+          )}
+          {state.view === "course" && content.week && (
+            <>
+              <StagePack
+                week={selectedWeek}
+                guide={content.guide}
+                weeks={weeks}
+                state={state}
+                update={update}
+                onOpenWeek={openWeek}
+                onView={navigate}
+              />
+              <LessonPanel
+                week={selectedWeek}
+                guide={content.guide}
+                lesson={selectedLesson}
+                selectedLessonId={selectedLesson.id}
+                onSelectLesson={(id) =>
+                  update((s) => ({
+                    ...s,
+                    progress: {
+                      ...s.progress,
+                      selectedLessonId: id,
+                      lastVisitedAt: new Date().toISOString(),
+                    },
+                  }))
+                }
+                isLessonCompleted={(id) =>
+                  progress.completedLessonIds.includes(id)
+                }
+                onToggleLessonComplete={toggleComplete}
+                weekProgress={getWeekCompletion(
+                  selectedWeek,
+                  progress.completedLessonIds,
+                )}
+                bookmarked={state.bookmarks.includes(selectedLesson.id)}
+                onBookmark={() =>
+                  update((s) => ({
+                    ...s,
+                    bookmarks: toggleItem(s.bookmarks, selectedLesson.id),
+                  }))
+                }
+              />
+              <KnowledgeCheck
+                key={`quiz-${selectedWeek.id}`}
+                week={selectedWeek}
+                guide={content.guide}
+                saved={state.quiz[selectedWeek.id]}
+                onSave={(answers) =>
+                  update((s) => ({
+                    ...s,
+                    quiz: { ...s.quiz, [selectedWeek.id]: answers },
+                  }))
+                }
+              />
+              <DemoLabPanel
+                key={`lab-${selectedWeek.id}`}
+                week={selectedWeek}
+                demo={demoRegistry[selectedWeek.id]}
+                runHistory={state.labRuns[selectedWeek.id] || []}
+                onSaveRuns={(runs) =>
+                  update((s) => ({
+                    ...s,
+                    labRuns: { ...s.labRuns, [selectedWeek.id]: runs },
+                  }))
+                }
+              />
+              <div className="next-step">
+                <div>
+                  <strong>
+                    {nextLesson
+                      ? "准备好继续了吗？"
+                      : "课程走完了，把成果留下来。"}
+                  </strong>
+                  <p>
+                    {nextLesson
+                      ? nextLesson.title
+                      : "回顾阶段验收，整理你的毕业作品。"}
+                  </p>
+                </div>
+                <button
+                  className="primary-button"
+                  onClick={() =>
+                    nextLesson
+                      ? openLesson(nextLesson.weekId, nextLesson.id)
+                      : navigate("hub")
+                  }
+                >
+                  {nextLesson ? "下一课 →" : "查看学习记录 ↗"}
+                </button>
+              </div>
+            </>
+          )}
+          {state.view === "homework" && content.week && (
+            <HomeworkPanel
+              key={selectedWeek.id}
+              week={selectedWeek}
+              submission={currentSubmission}
+              onSave={saveHomework}
+              answerMarkdown={answer.text}
+              answerLoading={answer.loading}
+              answerError={answer.error}
+              onRetryAnswer={answer.retry}
+              storageError={storageError}
+            />
+          )}
+          {state.view === "frontier" && (
+            <FrontierPanel
+              state={state}
+              update={update}
+              onOpenWeek={openWeek}
+            />
+          )}
+          {state.view === "career-lab" && <CareerLabPanel />}
+          {state.view === "hub" && (
+            <>
+              <AccountPanel state={state} update={update} />
+              <LearningHub
+                state={state}
+                update={update}
+                weeks={weeks}
+                onOpenLesson={openLesson}
+                onOpenWeek={openWeek}
+              />
+              <CapabilityMap
+                capabilityMap={getCapabilityCoverage(
+                  capabilityMap,
+                  progress.completedLessonIds,
+                )}
+              />
+            </>
+          )}
+          {state.view === "handbook" && content.week && (
+            <section className="card handbook-page">
+              <span className="eyebrow">READ & REVIEW</span>
+              <h2>在线讲义</h2>
+              <p className="muted-text">
+                系统复习 12 周知识。用浏览器查找功能快速定位关键词。
+              </p>
+              {handbook.loading ? (
+                <p role="status">正在加载讲义…</p>
+              ) : handbook.error ? (
+                <div role="alert">
+                  <p>{handbook.error}</p>
+                  <button className="secondary-button" onClick={handbook.retry}>
+                    重试加载讲义
+                  </button>
+                </div>
+              ) : (
+                <MarkdownRenderer
+                  markdown={handbook.text}
+                  emptyText="讲义内容为空。"
+                />
+              )}
+            </section>
+          )}
+          <footer className="site-footer">
+            <span>知行 AI · 让理解发生，让作品生长。</span>
+            <span>本地模拟免费体验 · 学习记录由你掌握</span>
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }
