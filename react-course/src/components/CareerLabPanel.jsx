@@ -80,7 +80,7 @@ export default function CareerLabPanel() {
           </div>
           <span className="tag">Python 标准库实现</span>
         </div>
-        <div className="stage-grid">
+        <div className="stage-grid career-module-grid">
           {modules.map((item) => (
             <div key={item.title} className="stage-card">
               <strong>{item.title}</strong>

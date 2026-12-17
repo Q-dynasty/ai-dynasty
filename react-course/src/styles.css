@@ -371,13 +371,21 @@ button:hover {
   justify-content: space-between;
   gap: 20px;
   align-items: flex-start;
+  flex-wrap: wrap;
+}
+.panel-head > div,
+.code-head-row > div,
+.handbook-head > div {
+  min-width: 0;
+  flex: 1 1 240px;
 }
 .panel-head h2,
 .panel-head h3 {
   margin: 0;
 }
 .panel-head p {
-  max-width: 440px;
+  flex: 0 1 400px;
+  max-width: 400px;
   font-size: 12px;
   margin: 0;
 }
@@ -592,6 +600,9 @@ button:hover {
 }
 .stage-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.career-module-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .stage-card {
   position: relative;
@@ -903,7 +914,8 @@ button:hover {
 }
 .code-output {
   max-height: 660px;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .demo-card,
 .code-card,
@@ -1104,8 +1116,19 @@ select {
 }
 @media (max-width: 1250px) {
   .stage-grid,
-  .path-grid {
+  .path-grid,
+  .career-module-grid,
+  .lesson-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .panel-head > p,
+  .panel-head > .tag {
+    max-width: 520px;
   }
   .main {
     padding: 24px;
@@ -1148,14 +1171,15 @@ select {
     padding: 20px;
   }
   .profile-grid,
-  .prep-grid {
+  .prep-grid,
+  .career-module-grid {
     grid-template-columns: 1fr;
   }
   .lesson-layout {
     grid-template-columns: 1fr;
   }
   .lesson-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lesson-list > .eyebrow,
   .lesson-list > h3 {
